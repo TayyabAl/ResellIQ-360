@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
@@ -18,7 +18,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -29,7 +36,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.saleone.ui.screens.AboutScreen
 import com.saleone.ui.screens.AlertsScreen
+import com.saleone.ui.screens.HelpScreen
+import com.saleone.ui.screens.ImageEditorScreen
+import com.saleone.ui.screens.OnboardingScreen
+import com.saleone.ui.screens.SplashOverlay
 import com.saleone.ui.screens.BrowserScreen
 import com.saleone.ui.screens.CatalogueScreen
 import com.saleone.ui.screens.DealsScreen
@@ -54,6 +66,12 @@ object Routes {
     const val SETTINGS = "settings"
     const val SITES = "sites"
     const val CATALOGUE = "catalogue"
+    const val HELP = "help"
+    const val ABOUT = "about"
+    const val ONBOARD = "onboard"
+
+    /** Image studio: crop, rotate, AI background remover for one image of product [pid]. */
+    fun editor(pid: Long, img: String) = "editor/$pid?img=${Uri.encode(img)}"
 
     fun product(id: Long) = "product/$id"
     /** id = 0 → new product; url → fetch it; draft = 1 → use app.pendingDraft */
@@ -68,7 +86,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val tabs = listOf(
     Tab(Routes.HOME, "Home", Icons.Filled.Home),
-    Tab(Routes.PRODUCTS, "Products", Icons.Filled.List),
+    Tab(Routes.PRODUCTS, "Products", Icons.AutoMirrored.Filled.List),
     Tab(Routes.RADAR, "Radar", Icons.Filled.Star),
     Tab(Routes.ORDERS, "Orders", Icons.Filled.ShoppingCart),
     Tab(Routes.MORE, "More", Icons.Filled.Settings)
@@ -79,6 +97,9 @@ fun AppRoot(sharedText: String?, openProduct: Long?, onConsumed: () -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route
+    val app = LocalApp.current
+    val start = remember { if (app.settings.current.onboarded) Routes.HOME else Routes.ONBOARD }
+    var splash by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(sharedText) {
         val url = com.saleone.core.UrlValidator.extractFirstUrl(sharedText)
@@ -89,20 +110,26 @@ fun AppRoot(sharedText: String?, openProduct: Long?, onConsumed: () -> Unit) {
         if (openProduct != null && openProduct > 0) { nav.navigate(Routes.product(openProduct)); onConsumed() }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (tabs.any { it.route == current }) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp,
+                    modifier = Modifier.shadow(16.dp, ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                ) {
                     tabs.forEach { t ->
                         NavigationBarItem(
                             selected = current == t.route,
                             onClick = { nav.switchTab(t.route) },
                             icon = { Icon(t.icon, contentDescription = t.label) },
-                            label = { Text(t.label) },
+                            label = { Text(t.label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                indicatorColor = MaterialTheme.colorScheme.primary
+                                indicatorColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary
                             )
                         )
                     }
@@ -110,7 +137,20 @@ fun AppRoot(sharedText: String?, openProduct: Long?, onConsumed: () -> Unit) {
             }
         }
     ) { pad ->
-        NavHost(nav, startDestination = Routes.HOME, modifier = Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
+        NavHost(nav, startDestination = start, modifier = Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
+            composable(Routes.ONBOARD) {
+                OnboardingScreen {
+                    nav.navigate(Routes.HOME) { popUpTo(Routes.ONBOARD) { inclusive = true } }
+                }
+            }
+            composable(Routes.HELP) { HelpScreen(nav) }
+            composable(Routes.ABOUT) { AboutScreen(nav) }
+            composable(
+                "editor/{pid}?img={img}",
+                arguments = listOf(navArgument("pid") { type = NavType.LongType }, navArgument("img") { type = NavType.StringType; defaultValue = "" })
+            ) {
+                ImageEditorScreen(nav, it.arguments?.getLong("pid") ?: 0L, it.arguments?.getString("img").orEmpty())
+            }
             composable(Routes.HOME) { HomeScreen(nav) }
             composable(Routes.PRODUCTS) { ProductsScreen(nav) }
             composable(Routes.RADAR) { RadarScreen(nav) }
@@ -156,6 +196,8 @@ fun AppRoot(sharedText: String?, openProduct: Long?, onConsumed: () -> Unit) {
                 DealsScreen(nav, it.arguments?.getLong("siteId") ?: 0L, it.arguments?.getString("q").orEmpty())
             }
         }
+    }
+    if (splash) SplashOverlay { splash = false }
     }
 }
 

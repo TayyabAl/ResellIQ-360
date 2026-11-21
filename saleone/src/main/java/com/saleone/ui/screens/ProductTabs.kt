@@ -250,38 +250,31 @@ private fun SourceCard(src: SourceEntity, cheapest: SourceEntity?, onOpen: () ->
     val isBest = cheapest?.id == src.id
     val diff = if (cheapest?.price != null && src.price != null && !isBest) src.price - cheapest.price else null
     SCard(onClick = onOpen, padding = 12.dp) {
+        com.saleone.ui.Wrap {
+            Text(src.site, style = MaterialTheme.typography.titleSmall)
+            if (isBest) Pill("Sab se sasta", Positive)
+            if (!src.available) Pill("Out of stock", Negative)
+            if (src.oldPrice != null) Pill("-${TrendScore.discountPct(src.price, src.oldPrice)}% sale", Warning)
+        }
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
+            Text(money(src.price), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                color = if (isBest) Positive else MaterialTheme.colorScheme.onSurface)
+            if (src.oldPrice != null) {
+                Spacer(Modifier.width(8.dp))
+                Text(money(src.oldPrice), style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.LineThrough,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.weight(1f))
+            if (diff != null) Text("+${money(diff)}", style = MaterialTheme.typography.labelMedium, color = Negative)
+        }
+        Text("Last check: ${Dates.formatDateTime(src.lastChecked)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (src.lastError.isNotBlank()) Text(src.lastError, style = MaterialTheme.typography.labelSmall, color = Warning, maxLines = 2)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(src.site, style = MaterialTheme.typography.titleSmall)
-                    if (isBest) Pill("Sab se sasta", Positive)
-                    if (!src.available) Pill("Out of stock", Negative)
-                }
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(money(src.price), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                        color = if (isBest) Positive else MaterialTheme.colorScheme.onSurface)
-                    if (src.oldPrice != null) {
-                        Spacer(Modifier.width(8.dp))
-                        Text(money(src.oldPrice), style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.LineThrough,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.width(6.dp))
-                        Pill("-${TrendScore.discountPct(src.price, src.oldPrice)}%", Warning)
-                    }
-                }
-                if (diff != null) Text("+${money(diff)} mehnga", style = MaterialTheme.typography.labelSmall, color = Negative)
-                Text("Check: ${Dates.formatDateTime(src.lastChecked)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (src.lastError.isNotBlank()) Text(src.lastError, style = MaterialTheme.typography.labelSmall, color = Warning, maxLines = 2)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Watch", style = MaterialTheme.typography.labelSmall)
-                    Switch(checked = src.watch, onCheckedChange = { onToggleWatch() }, enabled = src.url.isNotBlank())
-                }
-                Row {
-                    TextButton(onClick = onEdit) { Text("Edit") }
-                    TextButton(onClick = onDelete) { Text("✕", color = Negative) }
-                }
-            }
+            Switch(checked = src.watch, onCheckedChange = { onToggleWatch() }, enabled = src.url.isNotBlank())
+            Spacer(Modifier.width(6.dp))
+            Text(if (src.watch && src.url.isNotBlank()) "Price watch ON" else "Watch off", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = onEdit) { Text("Edit") }
+            TextButton(onClick = onDelete) { Text("Delete", color = Negative) }
         }
     }
 }
@@ -419,8 +412,8 @@ fun PricingTab(p: ProductEntity, sources: List<SourceEntity>) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MoneyField(delivery, { delivery = it }, "Delivery", Modifier.weight(1f))
             MoneyField(packaging, { packaging = it }, "Packing", Modifier.weight(1f))
-            MoneyField(other, { other = it }, "Other", Modifier.weight(1f))
         }
+        MoneyField(other, { other = it }, "Other cost (optional)")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MoneyField(cod, { cod = it }, "COD fee %", Modifier.weight(1f))
             MoneyField(margin, { margin = it }, "Margin %", Modifier.weight(1f))
@@ -488,7 +481,7 @@ fun FbKitTab(p: ProductEntity) {
                 progress = null
                 ctx.toast("$n images gallery mein save (Pictures/SaleOne/${p.sku})")
             }
-        }, enabled = progress == null, modifier = Modifier.fillMaxWidth()) { Text("📥 Images gallery mein save (1080×1080)") }
+        }, enabled = progress == null, modifier = Modifier.fillMaxWidth()) { Text("📥 Images gallery mein save (1080×1080)", maxLines = 1) }
         progress?.let { (a, b) ->
             LinearProgressIndicator(progress = { if (b == 0) 0f else a.toFloat() / b }, modifier = Modifier.fillMaxWidth())
         }
@@ -571,16 +564,22 @@ fun ImagesTab(nav: NavHostController, p: ProductEntity) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Gap(10.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
+            OutlinedButton(contentPadding = PaddingValues(horizontal = 8.dp), onClick = {
                 val q = listOf(p.brand, p.model).filter { it.isNotBlank() }.joinToString(" ").ifBlank { p.title.take(60) }
                 nav.navigate(Routes.browser("https://www.google.com/search?tbm=isch&q=" + URLEncoder.encode("$q official product image", "UTF-8"), "image", p.id))
-            }, modifier = Modifier.weight(1f)) { Text("🔎 Clean image dhoondo") }
-            OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.weight(1f)) { Text("🖼 Gallery se") }
+            }, modifier = Modifier.weight(1f)) { Text("🔎 Clean image", maxLines = 1) }
+            OutlinedButton(contentPadding = PaddingValues(horizontal = 8.dp), onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.weight(1f)) { Text("🖼 Gallery se", maxLines = 1) }
         }
         Text("Tip: browser mein kisi image par lamba daba kar \"Product mein add\" karein. Brand ki official site ki images aksar bina store logo ke hoti hain.",
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
         busy?.let { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text("  $it…") } }
         if (images.isNotEmpty()) {
+            Button(onClick = {
+                val ref = selected.firstOrNull() ?: images.first()
+                nav.navigate(Routes.editor(p.id, ref))
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (selected.isEmpty()) "✂ Edit studio — crop • AI background (main image)" else "✂ Edit studio — selected image", maxLines = 1)
+            }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 item {
                     AssistChip(enabled = busy == null, onClick = {
@@ -591,7 +590,7 @@ fun ImagesTab(nav: NavHostController, p: ProductEntity) {
                 }
                 item {
                     AssistChip(enabled = busy == null, onClick = { process("clean") { b -> app.images.cleanBackground(b)?.let { app.images.square(it) } } },
-                        label = { Text("✨ Background saaf") })
+                        label = { Text("✨ Quick clean (plain bg)") })
                 }
                 item {
                     AssistChip(enabled = busy == null, onClick = {

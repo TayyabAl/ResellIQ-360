@@ -212,6 +212,80 @@ class ImageTools(private val context: Context) {
     private fun darken(color: Int, f: Float): Int =
         Color.rgb((Color.red(color) * (1 - f)).toInt(), (Color.green(color) * (1 - f)).toInt(), (Color.blue(color) * (1 - f)).toInt())
 
+    // ---------- studio helpers ----------
+
+    fun rotate(src: Bitmap, degrees: Float): Bitmap {
+        val m = android.graphics.Matrix().apply { postRotate(degrees) }
+        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
+    }
+
+    /** Crop with a rectangle in 0..1 fractions of the image. */
+    fun crop(src: Bitmap, l: Float, t: Float, r: Float, b: Float): Bitmap {
+        val x = (l.coerceIn(0f, 1f) * src.width).toInt()
+        val y = (t.coerceIn(0f, 1f) * src.height).toInt()
+        val w = ((r - l).coerceIn(0.02f, 1f) * src.width).toInt().coerceAtMost(src.width - x).coerceAtLeast(1)
+        val h = ((b - t).coerceIn(0.02f, 1f) * src.height).toInt().coerceAtMost(src.height - y).coerceAtLeast(1)
+        return Bitmap.createBitmap(src, x, y, w, h)
+    }
+
+    /**
+     * Places a transparent cut-out product on a studio background (square 1080) with a soft floor
+     * shadow. [bg] null = keep transparent; [bg2] non-null = vertical gradient bg → bg2.
+     */
+    fun studio(cutout: Bitmap, bg: Int?, bg2: Int? = null, shadow: Boolean = true, size: Int = 1080): Bitmap {
+        // trim transparent borders so the product is centred
+        val trimmed = trimTransparent(cutout)
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        if (bg != null) {
+            if (bg2 != null) {
+                val p = Paint().apply { shader = LinearGradient(0f, 0f, 0f, size.toFloat(), bg, bg2, Shader.TileMode.CLAMP) }
+                c.drawRect(0f, 0f, size.toFloat(), size.toFloat(), p)
+            } else c.drawColor(bg)
+        }
+        val box = RectF(size * 0.1f, size * 0.08f, size * 0.9f, size * 0.86f)
+        val scale = min(box.width() / trimmed.width, box.height() / trimmed.height)
+        val w = trimmed.width * scale; val h = trimmed.height * scale
+        val left = box.left + (box.width() - w) / 2f
+        val top = box.bottom - h
+        if (shadow && bg != null) {
+            val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(70, 0, 0, 0)
+                maskFilter = android.graphics.BlurMaskFilter(size * 0.03f, android.graphics.BlurMaskFilter.Blur.NORMAL)
+            }
+            c.drawOval(RectF(left + w * 0.12f, box.bottom - size * 0.025f, left + w * 0.88f, box.bottom + size * 0.03f), sp)
+        }
+        c.drawBitmap(trimmed, null, RectF(left, top, left + w, top + h), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        if (trimmed !== cutout) trimmed.recycle()
+        return out
+    }
+
+    private fun trimTransparent(b: Bitmap): Bitmap {
+        val w = b.width; val h = b.height
+        val px = IntArray(w * h)
+        b.getPixels(px, 0, w, 0, 0, w, h)
+        var minX = w; var minY = h; var maxX = -1; var maxY = -1
+        for (y in 0 until h) {
+            val row = y * w
+            for (x in 0 until w) {
+                if ((px[row + x] ushr 24) > 16) {
+                    if (x < minX) minX = x
+                    if (x > maxX) maxX = x
+                    if (y < minY) minY = y
+                    if (y > maxY) maxY = y
+                }
+            }
+        }
+        if (maxX < minX || maxY < minY) return b
+        return Bitmap.createBitmap(b, minX, minY, maxX - minX + 1, maxY - minY + 1)
+    }
+
+    fun savePng(bmp: Bitmap, name: String): File {
+        val f = File(outDir, name.replace(Regex("[^A-Za-z0-9_.-]"), "_") + ".png")
+        FileOutputStream(f).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return f
+    }
+
     // ---------- saving & sharing ----------
 
     fun saveJpeg(bmp: Bitmap, name: String): File {
@@ -225,7 +299,7 @@ class ImageTools(private val context: Context) {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            put(MediaStore.Images.Media.MIME_TYPE, if (file.extension.equals("png", true)) "image/png" else "image/jpeg")
             put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/" + folder)
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }

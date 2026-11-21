@@ -6,7 +6,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 data class AppSettings(
-    val theme: String = "midnight_gold",
+    val theme: String = "royal_blue",
+    val onboarded: Boolean = false,
     val businessName: String = "Sale One",
     val phone: String = "",
     val city: String = "Islamabad",
@@ -41,6 +42,7 @@ class SettingsStore(context: Context) {
         val d = AppSettings()
         return AppSettings(
             theme = prefs.getString("theme", d.theme) ?: d.theme,
+            onboarded = prefs.getBoolean("onboarded", d.onboarded),
             businessName = prefs.getString("businessName", d.businessName) ?: d.businessName,
             phone = prefs.getString("phone", d.phone) ?: d.phone,
             city = prefs.getString("city", d.city) ?: d.city,
@@ -67,6 +69,7 @@ class SettingsStore(context: Context) {
         val s = transform(_state.value)
         prefs.edit()
             .putString("theme", s.theme)
+            .putBoolean("onboarded", s.onboarded)
             .putString("businessName", s.businessName)
             .putString("phone", s.phone)
             .putString("city", s.city)

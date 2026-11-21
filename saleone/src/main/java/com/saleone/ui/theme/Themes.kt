@@ -8,57 +8,92 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.saleone.R
 
 @Immutable
 data class SaleTheme(
     val id: String,
     val name: String,
+    val tagline: String,
     val dark: Boolean,
     val primary: Color,
     val accent: Color,
+    val heroStart: Color,
     val background: Color,
     val surface: Color,
     val card: Color,
     val outline: Color,
     val onBg: Color,
-    val muted: Color
+    val muted: Color,
+    val premium: Boolean = false
 ) {
-    val gradient: List<Color> get() = listOf(primary, accent)
+    /** Hero / header gradient: deep start → primary → accent. */
+    val gradient: List<Color> get() = listOf(heroStart, primary, accent)
     val accentArgb: Int get() = primary.toArgb()
-    /** Text colour that reads well on the primary→accent gradient. */
-    val onGradient: Color get() = if (id in setOf("midnight_gold", "emerald", "amoled")) Color.Black else Color.White
+    /** Text colour on the hero gradient. */
+    val onGradient: Color get() = if (id == "midnight_gold") Color(0xFF111111) else Color.White
 }
 
-val Positive = Color(0xFF22C55E)
-val Negative = Color(0xFFEF4444)
+val Positive = Color(0xFF16A34A)
+val Negative = Color(0xFFE11D48)
 val Warning = Color(0xFFF59E0B)
+val Gold = Color(0xFFF5C04A)
 
 object Themes {
     val all = listOf(
-        SaleTheme("midnight_gold", "Midnight Gold", true, Color(0xFFF5C04A), Color(0xFFFF8A3D),
-            Color(0xFF0B0D12), Color(0xFF12151C), Color(0xFF1A1E27), Color(0xFF2A303B), Color(0xFFF3F4F6), Color(0xFF9AA3AF)),
-        SaleTheme("ocean_neon", "Ocean Neon", true, Color(0xFF22D3EE), Color(0xFF6366F1),
-            Color(0xFF070B14), Color(0xFF0E1424), Color(0xFF141C30), Color(0xFF243150), Color(0xFFEFF6FF), Color(0xFF94A3B8)),
-        SaleTheme("emerald", "Emerald Pro", true, Color(0xFF34D399), Color(0xFF14B8A6),
-            Color(0xFF07110D), Color(0xFF0D1A15), Color(0xFF13241D), Color(0xFF22392F), Color(0xFFECFDF5), Color(0xFF94A3A0)),
-        SaleTheme("royal_purple", "Royal Purple", true, Color(0xFFC084FC), Color(0xFFF472B6),
-            Color(0xFF0D0A14), Color(0xFF151022), Color(0xFF1E1730), Color(0xFF33284A), Color(0xFFF5F3FF), Color(0xFFA5A0B8)),
-        SaleTheme("sunset", "Sunset Coral", true, Color(0xFFFF6B6B), Color(0xFFFFB347),
-            Color(0xFF120A0A), Color(0xFF1C1212), Color(0xFF261918), Color(0xFF3D2A28), Color(0xFFFFF1F0), Color(0xFFB3A09E)),
-        SaleTheme("amoled", "AMOLED Black", true, Color(0xFFFFFFFF), Color(0xFF9CA3AF),
-            Color(0xFF000000), Color(0xFF000000), Color(0xFF111111), Color(0xFF262626), Color(0xFFFFFFFF), Color(0xFF8A8A8A)),
-        SaleTheme("clean_light", "Clean Light", false, Color(0xFF2563EB), Color(0xFF7C3AED),
-            Color(0xFFF6F7FB), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFE3E6EE), Color(0xFF111827), Color(0xFF6B7280)),
-        SaleTheme("rose_light", "Rose Light", false, Color(0xFFE11D48), Color(0xFFF97316),
-            Color(0xFFFFF7F8), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFF3DDE2), Color(0xFF1F1315), Color(0xFF7A6468))
+        // ---- Blue & White (default) ----
+        SaleTheme("royal_blue", "Royal Blue", "Blue & white • default", false,
+            primary = Color(0xFF1D4ED8), accent = Color(0xFF38BDF8), heroStart = Color(0xFF0A1A4F),
+            background = Color(0xFFF3F6FC), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
+            outline = Color(0xFFE1E7F2), onBg = Color(0xFF0B1530), muted = Color(0xFF64748B)),
+        SaleTheme("ocean_white", "Ocean White", "Light sky blue", false,
+            primary = Color(0xFF0284C7), accent = Color(0xFF22D3EE), heroStart = Color(0xFF083344),
+            background = Color(0xFFF2F8FC), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
+            outline = Color(0xFFDCEAF3), onBg = Color(0xFF082F49), muted = Color(0xFF5B7083)),
+        SaleTheme("sapphire_night", "Sapphire Night", "Navy dark • premium", true,
+            primary = Color(0xFF3B82F6), accent = Color(0xFF38BDF8), heroStart = Color(0xFF0A1A4F),
+            background = Color(0xFF050A1C), surface = Color(0xFF0A1230), card = Color(0xFF0F1A40),
+            outline = Color(0xFF1E2B57), onBg = Color(0xFFEAF0FF), muted = Color(0xFF8FA0C8), premium = true),
+        // ---- Premium ----
+        SaleTheme("black_gold", "Black Gold", "Luxury • premium", true,
+            primary = Color(0xFFD4AF37), accent = Color(0xFFF7DC8B), heroStart = Color(0xFF1A1405),
+            background = Color(0xFF070707), surface = Color(0xFF0F0F0F), card = Color(0xFF171717),
+            outline = Color(0xFF2A2618), onBg = Color(0xFFF7F3E8), muted = Color(0xFFA39B86), premium = true),
+        SaleTheme("platinum", "Platinum", "Executive light • premium", false,
+            primary = Color(0xFF111827), accent = Color(0xFF6B7280), heroStart = Color(0xFF000000),
+            background = Color(0xFFF4F4F6), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
+            outline = Color(0xFFE5E7EB), onBg = Color(0xFF0B0B0F), muted = Color(0xFF6B7280), premium = true),
+        SaleTheme("emerald_luxe", "Emerald Luxe", "Green & gold • premium", true,
+            primary = Color(0xFF10B981), accent = Color(0xFFD4AF37), heroStart = Color(0xFF022C22),
+            background = Color(0xFF04120D), surface = Color(0xFF081C15), card = Color(0xFF0D261D),
+            outline = Color(0xFF173B2E), onBg = Color(0xFFE9FBF3), muted = Color(0xFF8DB3A3), premium = true),
+        SaleTheme("royal_purple", "Royal Purple", "Bold & modern", true,
+            primary = Color(0xFF8B5CF6), accent = Color(0xFFEC4899), heroStart = Color(0xFF1E0B3D),
+            background = Color(0xFF0B0716), surface = Color(0xFF130D24), card = Color(0xFF1B1333),
+            outline = Color(0xFF2E2250), onBg = Color(0xFFF4F0FF), muted = Color(0xFFA59CC4)),
+        SaleTheme("rose_light", "Rose Light", "Soft light", false,
+            primary = Color(0xFFE11D48), accent = Color(0xFFF97316), heroStart = Color(0xFF4C0519),
+            background = Color(0xFFFFF6F7), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
+            outline = Color(0xFFF5DDE2), onBg = Color(0xFF1F1315), muted = Color(0xFF7A6468)),
+        SaleTheme("midnight_gold", "Midnight Gold", "Dark & warm", true,
+            primary = Color(0xFFF5C04A), accent = Color(0xFFFF8A3D), heroStart = Color(0xFFF5C04A),
+            background = Color(0xFF0B0D12), surface = Color(0xFF12151C), card = Color(0xFF1A1E27),
+            outline = Color(0xFF2A303B), onBg = Color(0xFFF3F4F6), muted = Color(0xFF9AA3AF)),
+        SaleTheme("amoled", "AMOLED Black", "Pure black • battery saver", true,
+            primary = Color(0xFF60A5FA), accent = Color(0xFFA78BFA), heroStart = Color(0xFF111111),
+            background = Color(0xFF000000), surface = Color(0xFF000000), card = Color(0xFF0E0E0E),
+            outline = Color(0xFF222222), onBg = Color(0xFFFFFFFF), muted = Color(0xFF8A8A8A))
     )
 
     fun byId(id: String): SaleTheme = all.firstOrNull { it.id == id } ?: all.first()
@@ -67,11 +102,12 @@ object Themes {
 val LocalSaleTheme = staticCompositionLocalOf { Themes.all.first() }
 
 private fun scheme(t: SaleTheme): ColorScheme {
-    val onPrimary = if (t.id == "amoled" || (t.dark && t.primary.luminance() > 0.5f)) Color.Black else Color.White
+    val onPrimary = if (t.dark && t.primary.lum() > 0.45f) Color(0xFF0B0B0B) else Color.White
     return if (t.dark) darkColorScheme(
         primary = t.primary, onPrimary = onPrimary,
-        primaryContainer = t.primary.copy(alpha = 0.18f).compositeOver(t.card), onPrimaryContainer = t.onBg,
+        primaryContainer = t.primary.copy(alpha = 0.18f).over(t.card), onPrimaryContainer = t.onBg,
         secondary = t.accent, onSecondary = Color.Black,
+        secondaryContainer = t.primary.copy(alpha = 0.28f).over(t.surface), onSecondaryContainer = t.onBg,
         tertiary = t.accent,
         background = t.background, onBackground = t.onBg,
         surface = t.surface, onSurface = t.onBg,
@@ -82,52 +118,69 @@ private fun scheme(t: SaleTheme): ColorScheme {
         error = Negative
     ) else lightColorScheme(
         primary = t.primary, onPrimary = Color.White,
-        primaryContainer = t.primary.copy(alpha = 0.12f).compositeOver(Color.White), onPrimaryContainer = t.onBg,
+        primaryContainer = t.primary.copy(alpha = 0.10f).over(Color.White), onPrimaryContainer = t.onBg,
         secondary = t.accent, onSecondary = Color.White,
+        secondaryContainer = t.primary.copy(alpha = 0.14f).over(Color.White), onSecondaryContainer = t.onBg,
         tertiary = t.accent,
         background = t.background, onBackground = t.onBg,
         surface = t.surface, onSurface = t.onBg,
-        surfaceVariant = Color(0xFFF1F3F8), onSurfaceVariant = t.muted,
-        surfaceContainer = t.card, surfaceContainerHigh = Color(0xFFF3F4F8), surfaceContainerHighest = Color(0xFFECEEF4),
+        surfaceVariant = t.primary.copy(alpha = 0.05f).over(Color.White), onSurfaceVariant = t.muted,
+        surfaceContainer = t.card, surfaceContainerHigh = t.primary.copy(alpha = 0.04f).over(Color.White),
+        surfaceContainerHighest = t.primary.copy(alpha = 0.08f).over(Color.White),
         surfaceContainerLow = t.surface, surfaceContainerLowest = Color.White,
         outline = t.outline, outlineVariant = t.outline,
-        error = Color(0xFFDC2626)
+        error = Negative
     )
 }
 
-private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
+private fun Color.lum(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 private fun Color.lighten(f: Float): Color = Color(red + (1 - red) * f, green + (1 - green) * f, blue + (1 - blue) * f, alpha)
-private fun Color.compositeOver(bg: Color): Color {
+private fun Color.over(bg: Color): Color {
     val a = alpha
     return Color(red * a + bg.red * (1 - a), green * a + bg.green * (1 - a), blue * a + bg.blue * (1 - a), 1f)
 }
 
+val Poppins = FontFamily(
+    Font(R.font.poppins_regular, FontWeight.Normal),
+    Font(R.font.poppins_medium, FontWeight.Medium),
+    Font(R.font.poppins_medium, FontWeight.SemiBold),
+    Font(R.font.poppins_bold, FontWeight.Bold),
+    Font(R.font.poppins_bold, FontWeight.ExtraBold)
+)
+
+private fun ts(size: Int, weight: FontWeight, spacing: Float = 0f) = TextStyle(
+    fontFamily = Poppins, fontSize = size.sp, fontWeight = weight, letterSpacing = spacing.sp,
+    lineHeight = (size * 1.35f).sp
+)
+
 private val AppTypography = Typography(
-    headlineMedium = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
-    headlineSmall = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold),
-    titleLarge = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-    titleSmall = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 15.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp),
-    bodySmall = TextStyle(fontSize = 12.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    displaySmall = ts(32, FontWeight.Bold, -0.5f),
+    headlineLarge = ts(28, FontWeight.Bold, -0.4f),
+    headlineMedium = ts(24, FontWeight.Bold, -0.3f),
+    headlineSmall = ts(20, FontWeight.Bold, -0.2f),
+    titleLarge = ts(18, FontWeight.SemiBold, -0.1f),
+    titleMedium = ts(15, FontWeight.SemiBold),
+    titleSmall = ts(13, FontWeight.SemiBold),
+    bodyLarge = ts(15, FontWeight.Normal),
+    bodyMedium = ts(13, FontWeight.Normal),
+    bodySmall = ts(12, FontWeight.Normal),
+    labelLarge = ts(13, FontWeight.Medium),
+    labelMedium = ts(12, FontWeight.Medium),
+    labelSmall = ts(11, FontWeight.Medium)
 )
 
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
 fun SaleOneTheme(themeId: String, content: @Composable () -> Unit) {
     val t = Themes.byId(themeId)
-    androidx.compose.runtime.CompositionLocalProvider(LocalSaleTheme provides t) {
+    CompositionLocalProvider(LocalSaleTheme provides t) {
         MaterialTheme(colorScheme = scheme(t), typography = AppTypography, shapes = AppShapes, content = content)
     }
 }

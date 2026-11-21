@@ -1,25 +1,37 @@
 package com.saleone.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,9 +40,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -42,17 +56,22 @@ import com.saleone.data.OrderEntity
 import com.saleone.data.OrderStatus
 import com.saleone.data.ProductRow
 import com.saleone.data.ProductStatus
+import com.saleone.domain.FlowEngine
+import com.saleone.domain.FlowStep
 import com.saleone.domain.OrderMath
 import com.saleone.domain.PricingEngine
 import com.saleone.domain.PricingInput
+import com.saleone.ui.ActionTile
+import com.saleone.ui.AnimatedMoney
+import com.saleone.ui.BrandLogo
 import com.saleone.ui.GradientCard
 import com.saleone.ui.LocalApp
-import com.saleone.ui.QuickAction
 import com.saleone.ui.Routes
 import com.saleone.ui.SCard
 import com.saleone.ui.SectionTitle
 import com.saleone.ui.StatTile
 import com.saleone.ui.Thumb
+import com.saleone.ui.Wordmark
 import com.saleone.ui.money
 import com.saleone.ui.switchTab
 import com.saleone.ui.theme.LocalSaleTheme
@@ -96,6 +115,11 @@ object Insights {
         return orders.filter { it.updatedAt >= start && (it.status == OrderStatus.DELIVERED || it.status == OrderStatus.RETURNED) }
             .sumOf { OrderMath.actualProfit(it) }
     }
+
+    fun imageCount(p: ProductRow) = p.images.lineSequence().count { it.isNotBlank() }
+
+    fun flow(p: ProductRow, orders: List<OrderEntity>) =
+        FlowEngine.state(p.sourceCount, p.myPrice, imageCount(p), p.status, orders.filter { it.productId == p.id })
 }
 
 @Composable
@@ -109,23 +133,30 @@ fun HomeScreen(nav: NavHostController) {
     val unread by app.repo.unreadAlerts().collectAsState(initial = 0)
     val theme = LocalSaleTheme.current
 
+    val active = remember(rows) { rows.filter { it.status != ProductStatus.ARCHIVED } }
     val listed = remember(rows) { rows.count { it.status == ProductStatus.LISTED } }
     val stale = remember(rows, s) { rows.filter { Insights.isStale(it, s) } }
     val loss = remember(rows, s) { rows.filter { Insights.lossRisk(it, s) } }
     val openOrders = remember(orders) { orders.count { Insights.isOpen(it) } }
     val codPending = remember(orders) { Insights.codPending(orders) }
     val monthProfit = remember(orders) { Insights.monthProfit(orders) }
+    val nextTasks = remember(active, orders) {
+        active.mapNotNull { p -> Insights.flow(p, orders).next?.takeIf { it.no <= 4 }?.let { p to it } }.take(3)
+    }
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // ---------- Brand header ----------
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                BrandLogo(42.dp)
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Assalam o Alaikum 👋", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(s.businessName, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Wordmark(MaterialTheme.colorScheme.onBackground, accent = MaterialTheme.colorScheme.primary)
+                    Text("by Tayyab Business Intelligence", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { nav.navigate(Routes.ALERTS) }) {
                     BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
@@ -134,72 +165,160 @@ fun HomeScreen(nav: NavHostController) {
                 }
             }
         }
+        // ---------- Hero ----------
         item {
-            val onHero = theme.onGradient
+            val on = theme.onGradient
             GradientCard {
-                Text("Is mahine ka profit", color = onHero.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
-                Text(money(monthProfit), color = onHero, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Assalam o Alaikum, ${s.businessName} 👋", color = on.copy(alpha = 0.9f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(10.dp))
-                Row {
-                    HeroStat("Products", "${rows.size}", onHero, Modifier.weight(1f))
-                    HeroStat("Listed", "$listed", onHero, Modifier.weight(1f))
-                    HeroStat("Open orders", "$openOrders", onHero, Modifier.weight(1f))
+                Text("Is mahine ka profit", color = on.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
+                AnimatedMoney(monthProfit, MaterialTheme.typography.displaySmall, on)
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HeroChip("Products", "${active.size}", on, Modifier.weight(1f))
+                    HeroChip("Listed", "$listed", on, Modifier.weight(1f))
+                    HeroChip("Orders", "$openOrders", on, Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("COD pending: ${money(codPending)} • ${Dates.format(System.currentTimeMillis(), "EEE, dd MMM")}",
+                    color = on.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        // ---------- Quick actions ----------
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionTile(Icons.Filled.Add, "Link se", Modifier.weight(1f)) { nav.navigate(Routes.edit()) }
+                    ActionTile(Icons.Filled.Search, "Browser", Modifier.weight(1f)) { nav.navigate(Routes.browser("https://www.google.com")) }
+                    ActionTile(Icons.Filled.Star, "Deals", Modifier.weight(1f)) { nav.switchTab(Routes.RADAR) }
+                    ActionTile(Icons.AutoMirrored.Filled.Send, "Catalogue", Modifier.weight(1f)) { nav.navigate(Routes.CATALOGUE) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionTile(Icons.Filled.Refresh, "Price check", Modifier.weight(1f)) {
+                        PriceWatchWorker.runNow(ctx); ctx.toast("Price check shuru — results Alerts mein")
+                    }
+                    ActionTile(Icons.Filled.ShoppingCart, "New order", Modifier.weight(1f)) { nav.navigate(Routes.order()) }
+                    ActionTile(Icons.Filled.Info, "Guide", Modifier.weight(1f)) { nav.navigate(Routes.HELP) }
+                    ActionTile(Icons.Filled.Settings, "Themes", Modifier.weight(1f)) { nav.navigate(Routes.SETTINGS) }
                 }
             }
         }
+        // ---------- Framework pipeline ----------
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                QuickAction(Icons.Filled.Add, "Link se", Modifier.weight(1f)) { nav.navigate(Routes.edit()) }
-                QuickAction(Icons.Filled.Search, "Browser", Modifier.weight(1f)) { nav.navigate(Routes.browser("https://www.google.com")) }
-                QuickAction(Icons.Filled.Send, "Catalogue", Modifier.weight(1f)) { nav.navigate(Routes.CATALOGUE) }
-                QuickAction(Icons.Filled.Refresh, "Price check", Modifier.weight(1f)) {
-                    PriceWatchWorker.runNow(ctx); ctx.toast("Price check shuru — alerts mein results aayenge")
-                }
+            Column {
+                SectionTitle("Business framework", action = "Guide", onAction = { nav.navigate(Routes.HELP) })
+                Text("Har product in 6 steps se guzarta hai. Tap karke us step par jayein.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("COD pending", money(codPending), Modifier.weight(1f), color = Warning) { nav.switchTab(Routes.ORDERS) }
-                StatTile("Loss risk", "${loss.size}", Modifier.weight(1f), color = if (loss.isEmpty()) Positive else Negative) { nav.switchTab(Routes.PRODUCTS) }
-                StatTile("Old listings", "${stale.size}", Modifier.weight(1f), color = if (stale.isEmpty()) Positive else Warning) { nav.switchTab(Routes.PRODUCTS) }
+            val total = active.size.coerceAtLeast(1)
+            val counts = listOf(
+                FlowStep.SOURCE to active.count { it.sourceCount > 0 },
+                FlowStep.PRICE to active.count { it.myPrice != null },
+                FlowStep.MEDIA to active.count { Insights.imageCount(it) > 0 },
+                FlowStep.LIST to listed,
+                FlowStep.SELL to openOrders,
+                FlowStep.CASH to orders.count { it.codStatus == CodStatus.RECEIVED }
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                counts.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { (step, n) ->
+                            PipelineCard(step, n, if (step.no <= 4) n / total.toFloat() else null, Modifier.weight(1f)) {
+                                when (step) {
+                                    FlowStep.SOURCE -> nav.navigate(Routes.edit())
+                                    FlowStep.PRICE, FlowStep.MEDIA, FlowStep.LIST -> nav.switchTab(Routes.PRODUCTS)
+                                    FlowStep.SELL, FlowStep.CASH -> nav.switchTab(Routes.ORDERS)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (nextTasks.isNotEmpty()) {
+            item { SectionTitle("Aaj ke next kaam") }
+            nextTasks.forEach { (p, step) ->
+                item(key = "task${p.id}") {
+                    SCard(onClick = { nav.navigate(Routes.product(p.id)) }, padding = 10.dp) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Thumb(p.mainImage, 46.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(p.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Step ${step.no}: ${step.hint}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Text(step.emoji, style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                }
+            }
+        }
+        // ---------- Health ----------
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Loss risk", "${loss.size}", Modifier.weight(1f), emoji = "⚠", color = if (loss.isEmpty()) Positive else Negative) { nav.switchTab(Routes.PRODUCTS) }
+                StatTile("Old listing", "${stale.size}", Modifier.weight(1f), emoji = "⏳", color = if (stale.isEmpty()) Positive else Warning) { nav.switchTab(Routes.PRODUCTS) }
+                StatTile("Alerts", "$unread", Modifier.weight(1f), emoji = "🔔", color = MaterialTheme.colorScheme.primary) { nav.navigate(Routes.ALERTS) }
             }
         }
         if (loss.isNotEmpty()) {
             item { SectionTitle("⚠ Price update karein") }
-            items(loss.take(5).size) { i ->
-                val p = loss[i]
-                ProductMini(p, "Profit: ${money(Insights.profit(p, s))}", Negative) { nav.navigate(Routes.product(p.id)) }
+            loss.take(3).forEach { p ->
+                item(key = "loss${p.id}") { ProductMini(p, money(Insights.profit(p, s)), Negative) { nav.navigate(Routes.product(p.id)) } }
             }
         }
-        item { SectionTitle("Latest alerts", action = "Sab dekho", onAction = { nav.navigate(Routes.ALERTS) }) }
+        item { SectionTitle("Latest alerts", action = "Sab", onAction = { nav.navigate(Routes.ALERTS) }) }
         if (alerts.isEmpty()) {
             item {
                 SCard {
-                    Text("Abhi koi alert nahi.", style = MaterialTheme.typography.bodyMedium)
-                    Text("Product ke saath source link add karein — app khud price check karegi aur price upar/neeche hone par notification degi.",
+                    Text("Abhi koi alert nahi ✨", style = MaterialTheme.typography.titleSmall)
+                    Text("Product ke sath source link add karein — app khud price check karegi aur badalne par notification degi.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else {
-            items(alerts.take(5).size) { i -> AlertRow(alerts[i]) { nav.navigate(Routes.product(alerts[i].productId)) } }
+            alerts.take(3).forEach { a -> item(key = "al${a.id}") { AlertRow(a) { nav.navigate(Routes.product(a.productId)) } } }
         }
-        if (stale.isNotEmpty()) {
-            item { SectionTitle("Purani listings (renew karein)") }
-            items(stale.take(5).size) { i ->
-                val p = stale[i]
-                val days = ((System.currentTimeMillis() - (p.listedAt ?: 0L)) / Insights.DAY)
-                ProductMini(p, "$days din purani", Warning) { nav.navigate(Routes.product(p.id)) }
-            }
+        item {
+            Text("Prepared by Tayyab Shoukat • Tayyab Business Intelligence", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
         }
-        item { Spacer(Modifier.height(12.dp)) }
     }
 }
 
 @Composable
-private fun HeroStat(label: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier) {
-        Text(value, color = color, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(label, color = color.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+private fun HeroChip(label: String, value: String, color: Color, modifier: Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Text(value, color = color, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = color.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}
+
+@Composable
+private fun PipelineCard(step: FlowStep, count: Int, fraction: Float?, modifier: Modifier, onClick: () -> Unit) {
+    SCard(modifier, onClick = onClick, padding = 12.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                Text("${step.no}", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(step.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1)
+            Text(step.emoji)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text("$count", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+        Text(step.hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+        if (fraction != null) {
+            Spacer(Modifier.height(6.dp))
+            LinearProgressIndicator(progress = { fraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)),
+                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+        } else {
+            Spacer(Modifier.height(11.dp))
+        }
     }
 }
 
@@ -207,12 +326,13 @@ private fun HeroStat(label: String, value: String, color: Color, modifier: Modif
 fun ProductMini(p: ProductRow, note: String, noteColor: Color, onClick: () -> Unit) {
     SCard(onClick = onClick, padding = 10.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Thumb(p.mainImage, 48.dp)
-            Spacer(Modifier.padding(5.dp))
+            Thumb(p.mainImage, 46.dp)
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(p.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${p.sku} • ${money(p.myPrice)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Spacer(Modifier.width(8.dp))
             Text(note, color = noteColor, style = MaterialTheme.typography.labelMedium)
         }
     }
@@ -228,14 +348,17 @@ fun AlertRow(a: com.saleone.data.AlertEntity, onClick: () -> Unit) {
         else -> "⏳" to Warning
     }
     SCard(onClick = onClick, padding = 12.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(emoji, color = color, style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.padding(5.dp))
+        Row(verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(color.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                Text(emoji, color = color, style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(a.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (a.read) FontWeight.Normal else FontWeight.Bold)
-                Text(a.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
+                Text(a.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (a.read) FontWeight.Medium else FontWeight.Bold)
+                Text(a.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(Dates.formatDateTime(a.at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (!a.read) Box(Modifier.padding(top = 4.dp).size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
         }
     }
 }

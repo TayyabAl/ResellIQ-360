@@ -81,6 +81,7 @@ fun ProductDetailScreen(nav: NavHostController, id: Long) {
     val scope = rememberCoroutineScope()
     val product by app.repo.product(id).collectAsState(initial = null)
     val sources by app.repo.sources(id).collectAsState(initial = emptyList())
+    val pOrders by app.repo.productOrders(id).collectAsState(initial = emptyList())
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -119,7 +120,7 @@ fun ProductDetailScreen(nav: NavHostController, id: Long) {
                 detailTabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) }) }
             }
             when (tab) {
-                0 -> OverviewTab(nav, p, sources) { tab = it }
+                0 -> OverviewTab(nav, p, sources, pOrders) { tab = it }
                 1 -> CompareTab(nav, p, sources)
                 2 -> PricingTab(p, sources)
                 3 -> FbKitTab(p)
@@ -146,7 +147,7 @@ fun ProductDetailScreen(nav: NavHostController, id: Long) {
 }
 
 @Composable
-private fun OverviewTab(nav: NavHostController, p: ProductEntity, sources: List<SourceEntity>, goTab: (Int) -> Unit) {
+private fun OverviewTab(nav: NavHostController, p: ProductEntity, sources: List<SourceEntity>, orders: List<com.saleone.data.OrderEntity>, goTab: (Int) -> Unit) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val s by app.settings.state.collectAsState()
@@ -166,8 +167,37 @@ private fun OverviewTab(nav: NavHostController, p: ProductEntity, sources: List<
                 }
             }
         }
+        val flow = com.saleone.domain.FlowEngine.state(sources.size, p.myPrice, p.imageList.size, p.status, orders)
+        val go: (com.saleone.domain.FlowStep) -> Unit = { st ->
+            when (st) {
+                com.saleone.domain.FlowStep.SOURCE -> goTab(1)
+                com.saleone.domain.FlowStep.PRICE -> goTab(2)
+                com.saleone.domain.FlowStep.MEDIA -> goTab(4)
+                com.saleone.domain.FlowStep.LIST -> goTab(3)
+                com.saleone.domain.FlowStep.SELL -> nav.navigate(Routes.order(pid = p.id))
+                com.saleone.domain.FlowStep.CASH -> goTab(5)
+            }
+        }
+        SCard(padding = 14.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Progress", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text("${flow.done.size}/6", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            Gap(8.dp)
+            com.saleone.ui.FlowStepper(flow, onStep = go)
+            val next = flow.next
+            if (next != null) {
+                Gap(10.dp)
+                Button(onClick = { go(next) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Next: ${next.emoji} ${next.title} — ${next.hint}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            } else {
+                Gap(8.dp)
+                Text("🎉 Is product ka poora cycle complete!", color = Positive, style = MaterialTheme.typography.labelLarge)
+            }
+        }
         Text(p.title, style = MaterialTheme.typography.titleLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        com.saleone.ui.Wrap {
             Pill(p.sku, MaterialTheme.colorScheme.onSurfaceVariant)
             Pill(ProductStatus.label(p.status), statusColor(p.status))
             if (p.brand.isNotBlank()) Pill(p.brand)
@@ -189,7 +219,7 @@ private fun OverviewTab(nav: NavHostController, p: ProductEntity, sources: List<
             }
         }
         SectionTitle("Status")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.saleone.ui.Wrap(gap = 8.dp) {
             listOf(ProductStatus.DRAFT, ProductStatus.LISTED, ProductStatus.SOLD_OUT).forEach { st ->
                 FilterChip(selected = p.status == st, onClick = { scope.launch { app.repo.setStatus(p.id, st) } }, label = { Text(ProductStatus.label(st)) })
             }

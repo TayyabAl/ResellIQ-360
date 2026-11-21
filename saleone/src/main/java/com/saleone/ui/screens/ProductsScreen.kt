@@ -153,7 +153,7 @@ fun ProductCard(p: ProductRow, s: AppSettings, onClick: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(p.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                com.saleone.ui.Wrap(modifier = Modifier.padding(top = 4.dp)) {
                     Pill(p.sku, MaterialTheme.colorScheme.onSurfaceVariant)
                     Pill(ProductStatus.label(p.status), statusColor(p.status))
                     if (stale) Pill("Old", Warning)

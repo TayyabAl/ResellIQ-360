@@ -128,7 +128,7 @@ fun OrderCard(o: OrderEntity, onClick: () -> Unit) {
     SCard(onClick = onClick, padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                com.saleone.ui.Wrap {
                     Text(o.code, style = MaterialTheme.typography.titleSmall)
                     Pill(OrderStatus.label(o.status), orderStatusColor(o.status))
                     if (o.status == OrderStatus.DELIVERED || o.status == OrderStatus.DISPATCHED)
@@ -254,10 +254,10 @@ fun OrderEditScreen(nav: NavHostController, orderId: Long, productId: Long) {
             }, display = { v -> if (v == "0") "— Manual —" else rows.firstOrNull { it.id.toString() == v }?.let { "${it.sku} • ${it.title.take(40)}" } ?: v })
             Field(title, { title = it }, "Product name")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field(qty, { qty = it.filter { c -> c.isDigit() } }, "Qty", Modifier.weight(0.6f), keyboard = KeyboardType.Number)
                 MoneyField(sale, { sale = it }, "Sale price (each)", Modifier.weight(1f))
                 MoneyField(cost, { cost = it }, "Cost (each)", Modifier.weight(1f))
             }
+            Field(qty, { qty = it.filter { c -> c.isDigit() } }, "Quantity", keyboard = KeyboardType.Number)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MoneyField(delivery, { delivery = it }, "Delivery", Modifier.weight(1f))
                 MoneyField(codFee, { codFee = it }, "COD fee", Modifier.weight(1f))

@@ -170,7 +170,7 @@ private fun IdeaCard(i: IdeaEntity, score: Int, onOpen: () -> Unit, onStar: () -
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(i.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.saleone.ui.Wrap {
                     Text(money(i.price), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     val d = TrendScore.discountPct(i.price, i.oldPrice)
                     if (d > 0) Pill("-$d%", Warning)
@@ -288,7 +288,7 @@ private fun DealCard(d: Deal, onOpen: () -> Unit, onIdea: () -> Unit, onProduct:
                     if (d.oldPrice != null) Text(money(d.oldPrice), style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.LineThrough,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                com.saleone.ui.Wrap {
                     if (d.discountPct > 0) Pill("-${d.discountPct}%", Warning)
                     if (d.soldInfo.isNotBlank()) Pill(d.soldInfo, Positive)
                     if (d.brand.isNotBlank()) Pill(d.brand, MaterialTheme.colorScheme.onSurfaceVariant)
