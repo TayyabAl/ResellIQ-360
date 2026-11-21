@@ -87,43 +87,63 @@ private val BrandGradient = listOf(Color(0xFF0A1A4F), Color(0xFF1D4ED8), Color(0
 // ======================================================================= Splash
 @Composable
 fun SplashOverlay(onDone: () -> Unit) {
-    val logoScale = remember { Animatable(0.55f) }
+    val logoScale = remember { Animatable(0.4f) }
     val logoAlpha = remember { Animatable(0f) }
+    val logoTilt = remember { Animatable(-18f) }
     val textShift = remember { Animatable(40f) }
+    val tagline = remember { Animatable(0f) }
+    val bar = remember { Animatable(0f) }
     val all = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
-        launch { logoAlpha.animateTo(1f, tween(450)) }
-        launch { logoScale.animateTo(1f, tween(750, easing = FastOutSlowInEasing)) }
-        delay(250)
-        textShift.animateTo(0f, tween(550, easing = FastOutSlowInEasing))
-        delay(650)
-        all.animateTo(0f, tween(380))
+        launch { logoAlpha.animateTo(1f, tween(600)) }
+        launch { logoTilt.animateTo(0f, tween(1100, easing = FastOutSlowInEasing)) }
+        launch { bar.animateTo(1f, tween(3200, easing = FastOutSlowInEasing)) }
+        logoScale.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 120f))
+        textShift.animateTo(0f, tween(650, easing = FastOutSlowInEasing))
+        tagline.animateTo(1f, tween(900))
+        delay(1300)
+        all.animateTo(0f, tween(500))
         onDone()
     }
+    val taglineText = "Source • Price • List • Sell • Profit"
     Box(
-        Modifier.fillMaxSize().alpha(all.value).background(Brush.linearGradient(BrandGradient)).clickable(enabled = false) {},
+        Modifier.fillMaxSize().alpha(all.value).background(Brush.linearGradient(BrandGradient))
+            .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {},
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawCircle(Color.White.copy(alpha = 0.06f), radius = size.width * 0.75f, center = Offset(size.width * 0.9f, size.height * 0.1f))
             drawCircle(Color.White.copy(alpha = 0.05f), radius = size.width * 0.5f, center = Offset(0f, size.height * 0.95f))
+            drawCircle(Color.White.copy(alpha = 0.08f), radius = size.width * 0.36f * logoScale.value, center = center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
+            drawCircle(Color.White.copy(alpha = 0.05f), radius = size.width * 0.48f * logoScale.value, center = center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BrandLogo(116.dp, Modifier.scale(logoScale.value).alpha(logoAlpha.value))
-            Spacer(Modifier.height(22.dp))
+            BrandLogo(124.dp, Modifier.graphicsLayer {
+                scaleX = logoScale.value; scaleY = logoScale.value; rotationZ = logoTilt.value; alpha = logoAlpha.value
+            })
+            Spacer(Modifier.height(24.dp))
             Column(
                 Modifier.graphicsLayer { translationY = textShift.value; alpha = 1f - textShift.value / 40f },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Wordmark(Color.White, size = 34.sp)
-                Spacer(Modifier.height(6.dp))
-                Text("Source • Price • List • Sell", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge)
+                Wordmark(Color.White, size = 36.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(taglineText.take((taglineText.length * tagline.value).toInt()), color = Color.White.copy(alpha = 0.9f),
+                    style = MaterialTheme.typography.labelLarge, modifier = Modifier.height(20.dp))
             }
         }
-        Text(
-            "by Tayyab Business Intelligence", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 28.dp)
-        )
+        Column(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 30.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(Modifier.width(140.dp).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))) {
+                Box(Modifier.fillMaxWidth(bar.value).height(3.dp).clip(CircleShape).background(Gold))
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("by Tayyab Business Intelligence", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 
@@ -179,21 +199,27 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                             }
                         }
                         Spacer(Modifier.height(14.dp))
-                        Text("Aap ka poora reselling business — ek app mein.", color = Color.White, style = MaterialTheme.typography.titleMedium)
-                        Text("Sale wale products dhoondo, sahi COD price lagao, FB Marketplace par list karo, orders aur paisa track karo.",
+                        Text(com.saleone.ui.tr("Your complete reselling business — in one app.", "Aap ka poora reselling business — ek app mein."), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                        Text(com.saleone.ui.tr("Find sale products, set the right COD price, list on FB Marketplace, close leads, track orders and profit.",
+                            "Sale wale products dhoondo, sahi COD price lagao, FB Marketplace par list karo, leads close karo, orders aur profit track karo."),
                             color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
                     }
-                    SectionTitle("Sale One framework — 6 steps")
+                    SectionTitle("Language / Zaban")
+                    com.saleone.ui.Wrap(gap = 8.dp) {
+                        androidx.compose.material3.FilterChip(selected = settings.uiLanguage == "EN", onClick = { app.settings.update { it.copy(uiLanguage = "EN") } }, label = { Text("English") })
+                        androidx.compose.material3.FilterChip(selected = settings.uiLanguage == "UR", onClick = { app.settings.update { it.copy(uiLanguage = "UR") } }, label = { Text("Roman Urdu") })
+                    }
+                    SectionTitle(com.saleone.ui.tr("The Sale One framework — 6 steps", "Sale One framework — 6 steps"))
                     FlowStep.values().forEach { st -> StepRow(st) }
                 }
                 1 -> {
-                    StepHeader("🏪", "Aap ka business", "Ye listing, catalogue aur customer messages mein aayega.")
+                    StepHeader("🏪", com.saleone.ui.tr("Your business", "Aap ka business"), com.saleone.ui.tr("Used in listings, posters, catalogue and replies.", "Ye listing, poster, catalogue aur replies mein aayega."))
                     Field(biz, { biz = it }, "Business / page name", placeholder = "e.g. Tayyab Deals")
                     Field(phone, { phone = it }, "WhatsApp number", keyboard = androidx.compose.ui.text.input.KeyboardType.Phone, placeholder = "03xx xxxxxxx")
                     Field(city, { city = it }, "City (Marketplace location)")
                 }
                 2 -> {
-                    StepHeader("💰", "Pricing basics", "In se har product ki COD price automatically calculate hogi. Baad mein Settings se badal sakte hain.")
+                    StepHeader("💰", "Pricing basics", com.saleone.ui.tr("Every product's COD price is calculated from these. Change anytime in Settings.", "In se har product ki COD price calculate hogi. Baad mein Settings se badal sakte hain."))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         MoneyField(delivery, { delivery = it }, "Delivery cost (Rs)", Modifier.weight(1f))
                         MoneyField(cod, { cod = it }, "COD fee %", Modifier.weight(1f))
@@ -203,13 +229,14 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                         MoneyField(margin, { margin = it }, "Target margin %", Modifier.weight(1f))
                     }
                     SCard {
-                        Text("Misaal", style = MaterialTheme.typography.titleSmall)
-                        Text("Source Rs 20,000 + delivery + COD fee + return risk → app aap ko Competitive, Recommended aur Premium price batayegi (jaise Rs 24,399).",
+                        Text(com.saleone.ui.tr("Example", "Misaal"), style = MaterialTheme.typography.titleSmall)
+                        Text(com.saleone.ui.tr("Source Rs 20,000 + delivery + COD fee + return risk → Competitive, Recommended and Premium prices (e.g. Rs 24,399).",
+                            "Source Rs 20,000 + delivery + COD fee + return risk → app Competitive, Recommended aur Premium price batayegi (jaise Rs 24,399)."),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 else -> {
-                    StepHeader("🎨", "Apna look chunein", "Blue & white default hai. Premium themes bhi try karein.")
+                    StepHeader("🎨", com.saleone.ui.tr("Choose your look", "Apna look chunein"), com.saleone.ui.tr("Blue & white is the default. Try the premium themes too.", "Blue & white default hai. Premium themes bhi try karein."))
                     ThemePicker(settings.theme) { id -> app.settings.update { it.copy(theme = id) } }
                 }
             }
@@ -218,7 +245,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (step > 0) OutlinedButton(onClick = { step-- }, modifier = Modifier.weight(1f).height(52.dp)) { Text("Back") }
             Button(onClick = { if (step < total - 1) step++ else finish() }, modifier = Modifier.weight(if (step > 0) 1.6f else 1f).height(52.dp)) {
-                Text(if (step < total - 1) "Next →" else "Shuru karein 🚀", style = MaterialTheme.typography.titleSmall)
+                Text(if (step < total - 1) "Next →" else com.saleone.ui.tr("Get started 🚀", "Shuru karein 🚀"), style = MaterialTheme.typography.titleSmall)
             }
         }
     }
@@ -246,7 +273,7 @@ private fun StepRow(st: FlowStep) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("${st.emoji}  ${st.title}", style = MaterialTheme.typography.titleSmall)
-                Text(st.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(com.saleone.ui.stepHint(st), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -287,73 +314,81 @@ fun ThemePicker(selected: String, onPick: (String) -> Unit) {
 }
 
 // ======================================================================= Help & Guide
-private data class Guide(val emoji: String, val title: String, val steps: List<String>)
+private data class Guide(val emoji: String, val en: String, val ur: String, val steps: List<Pair<String, String>>)
 
 private val guides = listOf(
-    Guide("🔎", "Step 1 — Source: product add karna", listOf(
-        "Home → \"Link se\" dabayein, ya Chrome/Daraz app mein product kholein → Share → Sale One.",
-        "Link paste karke \"Details lao\" — title, price, images khud aa jayengi.",
-        "Daraz jaisi sites ke liye \"Browser mein\" kholein, product page par \"📥 Product import\" dabayein.",
-        "Har product ko SKU milta hai (SO-0001) — isi se price track hoti hai.",
-        "Compare tab mein doosri sites ke source bhi add karein — sab se sasta khud highlight hoga."
+    Guide("🔎", "Step 1 — Source: add a product", "Step 1 — Source: product add karna", listOf(
+        "Home → \"Link se\", or in Chrome / Daraz app tap Share → Sale One." to "Home → \"Link se\", ya Chrome / Daraz app mein Share → Sale One.",
+        "Paste the link and tap \"Details lao\" — title, price and images fill in automatically." to "Link paste karke \"Details lao\" — title, price, images khud aa jayengi.",
+        "For Daraz-type sites open the in-app browser and tap \"📥 Product import\" on the product page." to "Daraz jaisi sites ke liye browser kholein aur product page par \"📥 Product import\" dabayein.",
+        "Every product gets a SKU (SO-0001) — prices are tracked with it." to "Har product ko SKU milta hai (SO-0001) — isi se price track hoti hai.",
+        "Add more suppliers in the Compare tab — the cheapest is highlighted." to "Compare tab mein mazeed suppliers add karein — sab se sasta highlight hoga."
     )),
-    Guide("💰", "Step 2 — Price: COD profit ke sath", listOf(
-        "Product → Pricing tab. Cost, delivery, packing, COD fee aur return risk jor kar 3 prices milti hain.",
-        "Competitive = jaldi bikne wali, Recommended = best, Premium = zyada margin.",
-        "Compare tab mein FB Marketplace ki market price likhein — Competitive us se thora kam aayegi.",
-        "\"Lagao\" dabayein — price set ho jayegi aur loss alert isi ke hisaab se chalega."
+    Guide("💰", "Step 2 — Price with COD profit", "Step 2 — COD profit ke sath price", listOf(
+        "Pricing tab adds cost, delivery, packing, COD fee and return risk." to "Pricing tab cost, delivery, packing, COD fee aur return risk jorta hai.",
+        "You get 3 prices: Competitive (fast sale), Recommended (best), Premium (more margin)." to "3 prices milti hain: Competitive (jaldi sale), Recommended (best), Premium (zyada margin).",
+        "Enter the FB market price in Compare — Competitive will undercut it." to "Compare mein FB market price likhein — Competitive us se thora kam hogi.",
+        "Tap \"Lagao\" — loss alerts now watch this price." to "\"Lagao\" dabayein — loss alerts isi price ko dekhenge."
     )),
-    Guide("🖼", "Step 3 — Images: clean & professional", listOf(
-        "Images tab → kisi image ko select karke \"✂ Edit studio\" kholein.",
-        "Crop: Free, 1:1, 4:5 ya 16:9 — kone kheench kar frame set karein.",
-        "AI Background remover: product ko alag karke white, grey ya brand background lagata hai (pehli dafa model download hota hai).",
-        "\"Clean image dhoondo\" se brand ki official images lein — browser mein image par lamba daba kar add karein.",
-        "Price card, collage aur apna watermark bhi yahin se."
+    Guide("🖼", "Step 3 — Images that sell", "Step 3 — Bechne wali images", listOf(
+        "Images tab → ✂ Edit studio." to "Images tab → ✂ Edit studio.",
+        "Crop: drag corners or edges, choose 1:1 / 4:5 / 16:9, or Auto-trim." to "Crop: kone ya kinare kheenchein, 1:1 / 4:5 / 16:9 chunein, ya Auto-trim.",
+        "AI Background: cut the product out and place it in Red Studio, Royal Blue, Black Gold… with floor reflection." to "AI Background: product alag karke Red Studio, Royal Blue, Black Gold… scene mein, floor reflection ke sath.",
+        "Sale Poster: your business name, badge and your own WAS / NOW price." to "Sale Poster: aap ka naam, badge aur aap ki apni WAS / NOW price.",
+        "Everything is saved in More → Gallery and your phone gallery." to "Sab kuch More → Gallery aur phone gallery mein save hota hai."
     )),
-    Guide("📣", "Step 4 — List: FB Marketplace", listOf(
-        "FB Kit tab → \"Images gallery mein save\" (Pictures/SaleOne/SKU).",
-        "Title, price, description, tags — har ek ke sath Copy button.",
-        "\"Marketplace ↗\" se Facebook khulega — paste karein, gallery se images lagayein.",
-        "Wapas aa kar \"Listed mark karo\" — listing ki age track hogi aur purani hone par alert aayega."
+    Guide("📣", "Step 4 — List on Marketplace", "Step 4 — Marketplace par listing", listOf(
+        "FB Kit follows the exact FB form order: Photos → Category → Condition → Brand → Title → Price → Location → Description." to "FB Kit bilkul FB form ki tarteeb mein hai: Photos → Category → Condition → Brand → Title → Price → Location → Description.",
+        "Save photos to gallery, tap \"Open FB\", paste each field." to "Photos gallery mein save karein, \"Open FB\" dabayein, har field paste karein.",
+        "Choose \"List as In Stock\" for items you can re-order." to "Jo item dobara mangwa sakte hain us ke liye \"List as In Stock\".",
+        "Come back and tap \"Mark as listed\" — listing age is tracked." to "Wapas aa kar \"Mark as listed\" — listing ki age track hogi."
     )),
-    Guide("📦", "Step 5 — Sell: order handle karna", listOf(
-        "Orders → + Order, ya product se \"+ Order\". Cost aur price khud aa jati hai.",
-        "Customer ka naam, phone, address — WhatsApp button se seedha message.",
-        "Status: Pending → Source se order → Dispatched → Delivered / Returned.",
-        "Courier aur tracking number save karein."
+    Guide("🎯", "Step 5 — Sell: leads → orders", "Step 5 — Sell: leads → orders", listOf(
+        "Sales → Leads: add every buyer who messages you." to "Sales → Leads: har message karne wala buyer add karein.",
+        "Use Replies for instant answers (Roman Urdu / English), copy or send on WhatsApp." to "Replies se foran jawab (Roman Urdu / English), copy ya WhatsApp par bhejein.",
+        "Set a follow-up — the app reminds you so no buyer is forgotten." to "Follow-up set karein — app yaad dilayegi, koi buyer nahi bhoolega.",
+        "Tap \"→ Order\" to convert a lead; price and cost fill in automatically." to "\"→ Order\" se lead order ban jati hai; price aur cost khud aa jati hai."
     )),
-    Guide("💵", "Step 6 — COD: paisa aur profit", listOf(
-        "Delivered hone par COD \"Courier ke paas\" dikhega — paisa milne par \"Mil gaya\" karein.",
-        "Home par is mahine ka asal profit aur COD pending nazar aata hai.",
-        "Return par total nuksan likhein — profit mein minus hoga."
+    Guide("💵", "Step 6 — COD & profit", "Step 6 — COD aur profit", listOf(
+        "Dispatched → Delivered; mark COD \"Received\" when the courier pays you." to "Dispatched → Delivered; courier paisa de to COD \"Mil gaya\".",
+        "Sales → Profit shows your monthly goal, weekly chart and top products." to "Sales → Profit mein mahana target, weekly chart aur top products.",
+        "Returns: enter the total loss — profit stays honest." to "Return par total nuksan likhein — profit sahi rahega."
     )),
-    Guide("🔔", "Price alerts (MIUI / Redmi zaroor parhein)", listOf(
-        "Source link wale har product ki price app khud 3/6/12/24 ghante baad check karti hai.",
-        "Price upar/neeche, stock khatam, loss risk aur purani listing par notification aati hai.",
-        "Redmi par: Settings → Price watch → Battery = No restrictions aur Autostart = ON.",
-        "Japan Electronics / Bismillah (Shopify) ki price exact milti hai; kuch sites block karti hain — wahan manual update karein."
+    Guide("🔔", "Price alerts (Redmi / MIUI)", "Price alerts (Redmi / MIUI)", listOf(
+        "Prices of linked sources are checked every 3/6/12/24 hours." to "Link wale sources ki price har 3/6/12/24 ghante check hoti hai.",
+        "You get alerts for price up/down, out of stock, loss risk and old listings." to "Price upar/neeche, stock khatam, loss risk aur purani listing par alert.",
+        "On Redmi: Settings → Price watch → Battery = No restrictions, Autostart = ON." to "Redmi par: Settings → Price watch → Battery = No restrictions, Autostart = ON."
     )),
-    Guide("🔥", "Trend Radar & Deals", listOf(
-        "Radar → Deal Scanner: store ke saare products scan karke sab se zyada discount upar.",
-        "Daraz: keyword likhein (air fryer) — \"sold\" count se pata chalta hai kya bik raha hai.",
-        "⭐ Idea save karein — Idea board score deta hai (discount + sales + kitni sites par)."
+    Guide("🏬", "Supplier database", "Supplier database", listOf(
+        "More → Supplier database: save every website / wholesaler with URL, phone, city, notes, rating." to "More → Supplier database: har website / wholesaler URL, phone, city, notes, rating ke sath.",
+        "\"Auto-detect\" finds Shopify stores — they get exact price alerts and the Deal Scanner." to "\"Auto-detect\" Shopify stores pehchanta hai — exact price alerts aur Deal Scanner.",
+        "In the browser tap ＋ to save the current website as a supplier." to "Browser mein ＋ daba kar current website supplier ban jati hai."
     )),
-    Guide("📒", "Customer catalogue", listOf(
-        "More → Catalogue → products select karein → PDF ya image cards.",
-        "Catalogue mein sirf aap ki price aur contact hota hai — source/cost kabhi nahi."
+    Guide("🔥", "Trend Radar & deals", "Trend Radar aur deals", listOf(
+        "Deal Scanner lists the biggest discounts of a store." to "Deal Scanner store ke sab se bare discounts dikhata hai.",
+        "Daraz keyword search shows \"sold\" counts — what is really selling." to "Daraz keyword search \"sold\" count dikhata hai — kya waqai bik raha hai.",
+        "Save ⭐ ideas — the Idea board scores them." to "⭐ Ideas save karein — Idea board score deta hai."
     ))
 )
 
 @Composable
 fun HelpScreen(nav: NavHostController) {
     var open by rememberSaveable { mutableIntStateOf(0) }
-    Screen(title = "Help & Guide", subtitle = "Step-by-step Sale One framework", onBack = { nav.popBackStack() }) { pad ->
+    var mode by rememberSaveable { mutableStateOf("BOTH") }
+    Screen(title = "Help & Guide", subtitle = "English • Roman Urdu", onBack = { nav.popBackStack() }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 GradientCard(padding = 16.dp) {
-                    Text("Sale One kaise kaam karta hai", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                    Text("Har product 6 steps se guzarta hai: Source → Price → Images → List → Sell → COD. Product page par upar tracker dikhata hai ke agla step kya hai.",
-                        color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium)
+                    Text("How Sale One works", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    Text("Every product moves through 6 steps: Source → Price → Images → List → Sell → COD.", color = Color.White.copy(alpha = 0.95f), style = MaterialTheme.typography.bodyMedium)
+                    if (mode != "EN") Text("Har product 6 steps se guzarta hai. Product page par tracker agla step batata hai.", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            item {
+                com.saleone.ui.Wrap(gap = 8.dp) {
+                    listOf("BOTH" to "English + Roman Urdu", "EN" to "English", "UR" to "Roman Urdu").forEach { (k, l) ->
+                        androidx.compose.material3.FilterChip(selected = mode == k, onClick = { mode = k }, label = { Text(l) })
+                    }
                 }
             }
             guides.forEachIndexed { i, g ->
@@ -362,18 +397,25 @@ fun HelpScreen(nav: NavHostController) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(g.emoji, fontSize = 22.sp)
                             Spacer(Modifier.width(10.dp))
-                            Text(g.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Column(Modifier.weight(1f)) {
+                                Text(if (mode == "UR") g.ur else g.en, style = MaterialTheme.typography.titleSmall)
+                                if (mode == "BOTH" && g.ur != g.en) Text(g.ur, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                             Text(if (open == i) "−" else "+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                         }
                         AnimatedVisibility(open == i, enter = expandVertically(), exit = shrinkVertically()) {
-                            Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                g.steps.forEachIndexed { n, t ->
+                            Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                g.steps.forEachIndexed { n, (en, ur) ->
                                     Row {
                                         Box(Modifier.size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                                             Text("${n + 1}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                         }
                                         Spacer(Modifier.width(10.dp))
-                                        Text(t, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                        Column(Modifier.weight(1f)) {
+                                            if (mode != "UR") Text(en, style = MaterialTheme.typography.bodyMedium)
+                                            if (mode != "EN") Text(ur, style = if (mode == "UR") MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                                                color = if (mode == "UR") MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
                                     }
                                 }
                             }
@@ -383,7 +425,7 @@ fun HelpScreen(nav: NavHostController) {
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = { nav.navigate(Routes.ONBOARD) }, modifier = Modifier.weight(1f)) { Text("Setup dobara") }
+                    OutlinedButton(onClick = { nav.navigate(Routes.ONBOARD) }, modifier = Modifier.weight(1f)) { Text("Setup again") }
                     OutlinedButton(onClick = { nav.navigate(Routes.ABOUT) }, modifier = Modifier.weight(1f)) { Text("About") }
                 }
             }

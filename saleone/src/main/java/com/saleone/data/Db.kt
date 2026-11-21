@@ -10,6 +10,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -197,12 +199,49 @@ interface OrderDao {
     suspend fun clear()
 }
 
+@Dao
+interface LeadDao {
+    @Query("SELECT * FROM leads ORDER BY CASE WHEN status IN ('ORDERED','LOST') THEN 1 ELSE 0 END, COALESCE(followUpAt, updatedAt) ASC")
+    fun observeAll(): Flow<List<LeadEntity>>
+
+    @Query("SELECT * FROM leads WHERE id = :id")
+    suspend fun get(id: Long): LeadEntity?
+
+    @Query("SELECT * FROM leads WHERE followUpAt IS NOT NULL AND followUpAt <= :now AND status IN ('NEW','TALKING','OFFER')")
+    suspend fun dueFollowUps(now: Long): List<LeadEntity>
+
+    @Insert
+    suspend fun insert(l: LeadEntity): Long
+
+    @Update
+    suspend fun update(l: LeadEntity)
+
+    @Delete
+    suspend fun delete(l: LeadEntity)
+}
+
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE sites ADD COLUMN phone TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE sites ADD COLUMN city TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE sites ADD COLUMN category TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE sites ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE sites ADD COLUMN rating INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `leads` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                "`phone` TEXT NOT NULL, `productId` INTEGER, `productTitle` TEXT NOT NULL, `channel` TEXT NOT NULL, " +
+                "`status` TEXT NOT NULL, `offer` INTEGER, `followUpAt` INTEGER, `notes` TEXT NOT NULL, " +
+                "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)"
+        )
+    }
+}
+
 @Database(
     entities = [
         ProductEntity::class, SourceEntity::class, PriceHistoryEntity::class, AlertEntity::class,
-        IdeaEntity::class, SiteEntity::class, OrderEntity::class
+        IdeaEntity::class, SiteEntity::class, OrderEntity::class, LeadEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class SaleDb : RoomDatabase() {
@@ -213,9 +252,12 @@ abstract class SaleDb : RoomDatabase() {
     abstract fun ideas(): IdeaDao
     abstract fun sites(): SiteDao
     abstract fun orders(): OrderDao
+    abstract fun leads(): LeadDao
 
     companion object {
         fun build(context: Context): SaleDb =
-            Room.databaseBuilder(context.applicationContext, SaleDb::class.java, "saleone.db").build()
+            Room.databaseBuilder(context.applicationContext, SaleDb::class.java, "saleone.db")
+                .addMigrations(MIGRATION_1_2)
+                .build()
     }
 }

@@ -154,3 +154,21 @@ class ListingKitTest {
         assertTrue(ListingKitBuilder.build(p, AppSettings(), "EN").description.contains("1 year brand"))
     }
 }
+
+class FbOptionsTest {
+    @Test fun suggestsCategory() {
+        assertEquals("Appliances", com.saleone.domain.FbOptions.suggestCategory("Enviro Oven Toaster ETO-3500"))
+        assertEquals("Mobile phones", com.saleone.domain.FbOptions.suggestCategory("Redmi 13C Smartphone 8GB"))
+        assertEquals("Health & beauty", com.saleone.domain.FbOptions.suggestCategory("Philips Hair Straightener"))
+    }
+
+    @Test fun normalizesCondition() {
+        assertEquals("Used - Like New", com.saleone.domain.FbOptions.normalizeCondition("Used – like new"))
+        assertEquals("New", com.saleone.domain.FbOptions.normalizeCondition("New"))
+    }
+
+    @Test fun categoriesMatchFacebook() {
+        val c = com.saleone.domain.FbOptions.categories
+        assertTrue("Appliances" in c && "Electronics & computers" in c && "Jewelry & Accessories" in c && "Books, Movies & Music" in c)
+    }
+}

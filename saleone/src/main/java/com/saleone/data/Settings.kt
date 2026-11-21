@@ -29,7 +29,12 @@ data class AppSettings(
     val catalogueTitle: String = "Product Catalogue",
     val catalogueFooter: String = "Cash on Delivery • Order ke liye WhatsApp karein",
     val watermark: String = "",
-    val listingLanguage: String = "UR"
+    val listingLanguage: String = "UR",
+    /** App text language: EN or UR (Roman Urdu) */
+    val uiLanguage: String = "EN",
+    /** Monthly profit goal (paisa) */
+    val monthlyTarget: Long = 10_000_000,
+    val posterBadge: String = "Mega Sale"
 )
 
 class SettingsStore(context: Context) {
@@ -61,7 +66,10 @@ class SettingsStore(context: Context) {
             catalogueTitle = prefs.getString("catalogueTitle", d.catalogueTitle) ?: d.catalogueTitle,
             catalogueFooter = prefs.getString("catalogueFooter", d.catalogueFooter) ?: d.catalogueFooter,
             watermark = prefs.getString("watermark", d.watermark) ?: d.watermark,
-            listingLanguage = prefs.getString("listingLanguage", d.listingLanguage) ?: d.listingLanguage
+            listingLanguage = prefs.getString("listingLanguage", d.listingLanguage) ?: d.listingLanguage,
+            uiLanguage = prefs.getString("uiLanguage", d.uiLanguage) ?: d.uiLanguage,
+            monthlyTarget = prefs.getLong("monthlyTarget", d.monthlyTarget),
+            posterBadge = prefs.getString("posterBadge", d.posterBadge) ?: d.posterBadge
         )
     }
 
@@ -89,6 +97,9 @@ class SettingsStore(context: Context) {
             .putString("catalogueFooter", s.catalogueFooter)
             .putString("watermark", s.watermark)
             .putString("listingLanguage", s.listingLanguage)
+            .putString("uiLanguage", s.uiLanguage)
+            .putLong("monthlyTarget", s.monthlyTarget)
+            .putString("posterBadge", s.posterBadge)
             .apply()
         _state.value = s
     }

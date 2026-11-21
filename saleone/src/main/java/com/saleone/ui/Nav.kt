@@ -48,7 +48,6 @@ import com.saleone.ui.screens.DealsScreen
 import com.saleone.ui.screens.HomeScreen
 import com.saleone.ui.screens.MoreScreen
 import com.saleone.ui.screens.OrderEditScreen
-import com.saleone.ui.screens.OrdersScreen
 import com.saleone.ui.screens.ProductEditScreen
 import com.saleone.ui.screens.ProductDetailScreen
 import com.saleone.ui.screens.ProductsScreen
@@ -67,6 +66,7 @@ object Routes {
     const val SITES = "sites"
     const val CATALOGUE = "catalogue"
     const val HELP = "help"
+    const val GALLERY = "gallery"
     const val ABOUT = "about"
     const val ONBOARD = "onboard"
 
@@ -88,12 +88,12 @@ private val tabs = listOf(
     Tab(Routes.HOME, "Home", Icons.Filled.Home),
     Tab(Routes.PRODUCTS, "Products", Icons.AutoMirrored.Filled.List),
     Tab(Routes.RADAR, "Radar", Icons.Filled.Star),
-    Tab(Routes.ORDERS, "Orders", Icons.Filled.ShoppingCart),
+    Tab(Routes.ORDERS, "Sales", Icons.Filled.ShoppingCart),
     Tab(Routes.MORE, "More", Icons.Filled.Settings)
 )
 
 @Composable
-fun AppRoot(sharedText: String?, openProduct: Long?, onConsumed: () -> Unit) {
+fun AppRoot(sharedText: String?, openProduct: Long?, openSales: Boolean = false, onConsumed: () -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route
@@ -105,6 +105,9 @@ fun AppRoot(sharedText: String?, openProduct: Long?, onConsumed: () -> Unit) {
         val url = com.saleone.core.UrlValidator.extractFirstUrl(sharedText)
         if (url != null) { nav.navigate(Routes.edit(url = url)); onConsumed() }
         else if (sharedText != null) onConsumed()
+    }
+    LaunchedEffect(openSales) {
+        if (openSales) { app.pendingSalesTab = 0; nav.switchTab(Routes.ORDERS); onConsumed() }
     }
     LaunchedEffect(openProduct) {
         if (openProduct != null && openProduct > 0) { nav.navigate(Routes.product(openProduct)); onConsumed() }
@@ -154,7 +157,8 @@ fun AppRoot(sharedText: String?, openProduct: Long?, onConsumed: () -> Unit) {
             composable(Routes.HOME) { HomeScreen(nav) }
             composable(Routes.PRODUCTS) { ProductsScreen(nav) }
             composable(Routes.RADAR) { RadarScreen(nav) }
-            composable(Routes.ORDERS) { OrdersScreen(nav) }
+            composable(Routes.ORDERS) { com.saleone.ui.screens.SalesScreen(nav) }
+            composable(Routes.GALLERY) { com.saleone.ui.screens.GalleryScreen(nav) }
             composable(Routes.MORE) { MoreScreen(nav) }
             composable(Routes.ALERTS) { AlertsScreen(nav) }
             composable(Routes.SETTINGS) { SettingsScreen(nav) }

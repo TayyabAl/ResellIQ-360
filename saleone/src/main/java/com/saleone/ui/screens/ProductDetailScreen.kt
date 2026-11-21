@@ -189,7 +189,7 @@ private fun OverviewTab(nav: NavHostController, p: ProductEntity, sources: List<
             if (next != null) {
                 Gap(10.dp)
                 Button(onClick = { go(next) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Next: ${next.emoji} ${next.title} — ${next.hint}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text("Next: ${next.emoji} ${next.title} — ${com.saleone.ui.stepHint(next)}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             } else {
                 Gap(8.dp)

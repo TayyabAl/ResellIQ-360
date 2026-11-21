@@ -7,14 +7,45 @@ import java.util.Locale
 import kotlin.math.ln
 
 object FbOptions {
-    val categories = listOf(
-        "Electronics & computers", "Mobile phones", "Appliances", "Household", "Furniture", "Tools",
-        "Garden", "Video games", "Health & beauty", "Baby & children", "Toys & games", "Sport & outdoors",
-        "Bags & luggage", "Women's clothing & shoes", "Men's clothing & shoes", "Jewellery & accessories",
-        "Musical instruments", "Car parts", "Bicycles", "Pet supplies", "Arts & crafts", "Miscellaneous"
+    /** Facebook Marketplace categories, grouped exactly like the FB app. */
+    val groups: List<Pair<String, List<String>>> = listOf(
+        "Electronics" to listOf("Electronics & computers", "Mobile phones"),
+        "Home & Garden" to listOf("Furniture", "Household", "Appliances", "Tools", "Garden"),
+        "Family" to listOf("Baby & kids", "Health & beauty", "Toys & Games", "Pet Supplies"),
+        "Clothing & Accessories" to listOf("Women's clothing & shoes", "Men's clothing & shoes", "Jewelry & Accessories", "Bags & Luggage"),
+        "Hobbies" to listOf("Sports & Outdoors", "Antiques & Collectibles", "Musical Instruments", "Arts & Crafts", "Auto parts", "Bicycles"),
+        "Entertainment" to listOf("Video Games", "Books, Movies & Music"),
+        "Classifieds" to listOf("Garage Sale", "Miscellaneous"),
+        "Vehicles" to listOf("Vehicles"),
+        "Housing" to listOf("Home sales", "Rentals")
     )
-    val conditions = listOf("New", "Used – like new", "Used – good", "Used – fair")
+    val categories: List<String> = groups.flatMap { it.second }
+    val conditions = listOf("New", "Used - Like New", "Used - Good", "Used - Fair")
+    val availability = listOf("List as In Stock", "List as Single Item")
     val couriers = listOf("Leopards", "TCS", "PostEx", "Trax", "M&P", "BlueEx", "Call Courier", "Rider", "Khud delivery", "Other")
+    val channels = listOf("FB Marketplace", "WhatsApp", "Instagram", "Phone call", "Walk-in", "Other")
+
+    private val rules: List<Pair<String, List<String>>> = listOf(
+        "Mobile phones" to listOf("mobile", "smartphone", "iphone", "galaxy", "redmi", "infinix", "tecno", "oppo", "vivo", "realme", "pixel"),
+        "Appliances" to listOf("oven", "toaster", "microwave", "fridge", "refrigerator", "freezer", "washing", "washer", "air conditioner", " ac ", "inverter ac",
+            "geyser", "water heater", "dispenser", "iron", "vacuum", "blender", "juicer", "kettle", "fryer", "cooker", "chopper", "grinder", "mixer",
+            "fan", "cooler", "dryer", "steamer", "dishwasher", "hob", "hood", "sandwich", "coffee", "purifier", "heater"),
+        "Health & beauty" to listOf("trimmer", "shaver", "hair", "straightener", "epilator", "curler", "weight scale", "massager", "beard"),
+        "Electronics & computers" to listOf("led", " tv", "television", "laptop", "speaker", "headphone", "earbuds", "airpods", "smart watch", "camera",
+            "monitor", "router", "power bank", "charger", "tablet", "printer", "soundbar", "keyboard", "mouse"),
+        "Furniture" to listOf("sofa", "table", "chair", "bed", "wardrobe", "cupboard", "rack"),
+        "Toys & Games" to listOf("toy", "lego", "doll"),
+        "Video Games" to listOf("playstation", "ps5", "ps4", "xbox", "nintendo", "controller")
+    )
+
+    /** Best-guess FB category from the product title / specs. */
+    fun suggestCategory(title: String, specs: String = ""): String {
+        val t = " " + (title + " " + specs).lowercase() + " "
+        return rules.firstOrNull { (_, keys) -> keys.any { t.contains(it) } }?.first ?: "Household"
+    }
+
+    /** Normalises older condition labels to FB's exact wording. */
+    fun normalizeCondition(c: String): String = conditions.firstOrNull { it.replace("-", "").replace(" ", "").equals(c.replace("–", "").replace("-", "").replace(" ", ""), true) } ?: "New"
 }
 
 data class ListingKit(
@@ -22,13 +53,18 @@ data class ListingKit(
     val price: String,
     val category: String,
     val condition: String,
+    val brand: String,
+    val size: String,
     val description: String,
     val location: String,
     val tags: String
 ) {
     fun allText(): String = buildString {
-        appendLine("Title: $title"); appendLine("Price: $price"); appendLine("Category: $category")
-        appendLine("Condition: $condition"); appendLine("Location: $location"); appendLine("Tags: $tags")
+        appendLine("What are you selling? $title"); appendLine("Price (Rs): $price"); appendLine("Category: $category")
+        appendLine("Condition: $condition")
+        if (brand.isNotBlank()) appendLine("Brand: $brand")
+        if (size.isNotBlank()) appendLine("Size: $size")
+        appendLine("Location: $location")
         appendLine(); append(description)
     }
 }
@@ -94,11 +130,18 @@ object ListingKitBuilder {
         }.trim()
     }
 
+    /** Size for FB's "Size" field: capacity / size / litre / inch from specs, if any. */
+    fun size(p: ProductEntity): String =
+        p.specList.firstOrNull { (k, _) -> listOf("size", "capacity", "screen", "volume", "litre", "liter", "dimension").any { k.contains(it, true) } }?.second?.take(40)
+            ?: Regex("(\\d+(\\.\\d+)?\\s?(L|Litre|Liter|inch|\"|Ton|kg|Kg))").find(p.title)?.value.orEmpty()
+
     fun build(p: ProductEntity, s: AppSettings, language: String = s.listingLanguage): ListingKit = ListingKit(
         title = title(p),
         price = p.myPrice?.let { Money.toEditText(it) } ?: "",
         category = p.category,
-        condition = p.condition,
+        condition = FbOptions.normalizeCondition(p.condition),
+        brand = p.brand,
+        size = size(p),
         description = description(p, s, language),
         location = s.city,
         tags = tags(p, s)

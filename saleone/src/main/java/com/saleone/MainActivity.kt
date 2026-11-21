@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
 
     private var sharedText by mutableStateOf<String?>(null)
     private var openProduct by mutableStateOf<Long?>(null)
+    private var openSales by mutableStateOf(false)
 
     private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -42,10 +43,11 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by app.settings.state.collectAsState()
-            CompositionLocalProvider(LocalApp provides app) {
+            CompositionLocalProvider(LocalApp provides app, com.saleone.ui.LocalLang provides settings.uiLanguage) {
                 SaleOneTheme(settings.theme) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        AppRoot(sharedText = sharedText, openProduct = openProduct, onConsumed = { sharedText = null; openProduct = null })
+                        AppRoot(sharedText = sharedText, openProduct = openProduct, openSales = openSales,
+                            onConsumed = { sharedText = null; openProduct = null; openSales = false })
                     }
                 }
             }
@@ -61,6 +63,7 @@ class MainActivity : ComponentActivity() {
         if (intent == null) return
         val pid = intent.getLongExtra(Notifier.EXTRA_PRODUCT, 0L)
         if (pid > 0) openProduct = pid
+        if (intent.getBooleanExtra("openSales", false)) openSales = true
         if (intent.action == Intent.ACTION_SEND) {
             sharedText = listOfNotNull(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getStringExtra(Intent.EXTRA_TEXT)).joinToString("\n").ifBlank { null }
         }

@@ -101,6 +101,14 @@ import com.saleone.ui.theme.Poppins
 
 val LocalApp = staticCompositionLocalOf<SaleOneApp> { error("App not provided") }
 
+/** UI language: "EN" (English) or "UR" (Roman Urdu). */
+val LocalLang = staticCompositionLocalOf { "EN" }
+
+/** Picks the English or Roman Urdu text for the current UI language. */
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun tr(en: String, ur: String): String = if (LocalLang.current == "UR") ur else en
+
 fun Context.toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
 fun Context.copy(label: String, text: String) {
@@ -408,6 +416,10 @@ fun FlowStepper(state: FlowState, modifier: Modifier = Modifier, compact: Boolea
         }
     }
 }
+
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun stepHint(step: FlowStep): String = tr(step.hintEn, step.hint)
 
 fun money(p: Long?): String = Money.format(p)
 

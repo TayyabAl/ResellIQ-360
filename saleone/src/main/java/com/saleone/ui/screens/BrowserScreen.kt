@@ -22,7 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
@@ -137,8 +138,23 @@ fun BrowserScreen(nav: NavHostController, startUrl: String, mode: String, pid: L
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { go(address) })
             )
-            IconButton(onClick = { webView?.goBack() }, enabled = canBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
+            IconButton(onClick = { webView?.goBack() }, enabled = canBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
             IconButton(onClick = { webView?.reload() }) { Icon(Icons.Filled.Refresh, contentDescription = "Reload") }
+            IconButton(onClick = {
+                val u = webView?.url ?: currentUrl
+                val host = UrlValidator.host(u)
+                if (host.isBlank() || host.contains("google.")) { ctx.toast("Supplier website kholein"); return@IconButton }
+                scope.launch {
+                    if (sites.any { UrlValidator.host(it.homeUrl).equals(host, true) }) { ctx.toast("Already in supplier database"); return@launch }
+                    val base = "https://" + (if (u.contains("://www.")) "www." else "") + host
+                    val platform = detectPlatform(base)
+                    app.repo.saveSite(com.saleone.data.SiteEntity(
+                        name = host.substringBefore('.').replaceFirstChar { it.uppercase() }, homeUrl = base, saleUrl = u,
+                        searchUrl = if (platform == com.saleone.data.Platform.SHOPIFY) "$base/search?q={q}" else "", platform = platform, sort = sites.size + 1
+                    ))
+                    ctx.toast("🏬 Supplier saved: $host")
+                }
+            }) { Icon(Icons.Filled.Add, contentDescription = "Save supplier") }
         }
         if (progress in 1..99 || busy) LinearProgressIndicator(Modifier.fillMaxWidth())
 

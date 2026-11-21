@@ -219,6 +219,11 @@ class ImageTools(private val context: Context) {
         return Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
     }
 
+    fun flip(src: Bitmap): Bitmap {
+        val m = android.graphics.Matrix().apply { postScale(-1f, 1f, src.width / 2f, src.height / 2f) }
+        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
+    }
+
     /** Crop with a rectangle in 0..1 fractions of the image. */
     fun crop(src: Bitmap, l: Float, t: Float, r: Float, b: Float): Bitmap {
         val x = (l.coerceIn(0f, 1f) * src.width).toInt()
@@ -322,5 +327,16 @@ class ImageTools(private val context: Context) {
         return Intent.createChooser(i, "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    fun cleanupOut() { outDir.listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 3L * 24 * 3600 * 1000) it.delete() } }
+    /** Only old catalogue PDFs are temporary — studio images are product images and must stay. */
+    fun cleanupTemp() {
+        outDir.listFiles()?.forEach { f ->
+            if (f.extension.equals("pdf", true) && System.currentTimeMillis() - f.lastModified() > 7L * 24 * 3600 * 1000) f.delete()
+        }
+    }
+
+    /** All images the app created or imported (studio, posters, cards, collages, gallery picks), newest first. */
+    fun allSavedImages(): List<File> =
+        ((outDir.listFiles()?.toList() ?: emptyList()) + (picksDir.listFiles()?.toList() ?: emptyList()))
+            .filter { it.isFile && it.extension.lowercase() in setOf("jpg", "jpeg", "png", "webp") }
+            .sortedByDescending { it.lastModified() }
 }

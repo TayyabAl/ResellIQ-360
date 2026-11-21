@@ -34,7 +34,12 @@ data class ProductDraft(
 
 data class CheckSummary(val checked: Int, val changed: Int, val errors: Int, val alerts: Int)
 
-class Repository(val db: SaleDb, val settings: SettingsStore, private val notifier: (AlertEntity) -> Unit) {
+class Repository(
+    val db: SaleDb,
+    val settings: SettingsStore,
+    private val notifier: (AlertEntity) -> Unit,
+    private val leadNotifier: (LeadEntity) -> Unit = {}
+) {
 
     // ---------- Flows ----------
     fun productRows(): Flow<List<ProductRow>> = db.products().observeRows()
@@ -234,6 +239,7 @@ class Repository(val db: SaleDb, val settings: SettingsStore, private val notifi
             if (db.sources().get(s.id)?.lastError?.isNotBlank() == true) errors++
         }
         alerts += checkStale(notify)
+        alerts += checkFollowUps(notify)
         return CheckSummary(list.size, changed, errors, alerts)
     }
 
@@ -304,6 +310,41 @@ class Repository(val db: SaleDb, val settings: SettingsStore, private val notifi
     suspend fun saveSite(s: SiteEntity) = db.sites().upsert(s)
     suspend fun deleteSite(s: SiteEntity) = db.sites().delete(s)
     suspend fun site(id: Long) = db.sites().get(id)
+
+    // ---------- Leads (sales pipeline) ----------
+    fun leads(): Flow<List<LeadEntity>> = db.leads().observeAll()
+    suspend fun getLead(id: Long) = db.leads().get(id)
+    suspend fun saveLead(l: LeadEntity): Long {
+        val now = System.currentTimeMillis()
+        return if (l.id == 0L) db.leads().insert(l.copy(createdAt = now, updatedAt = now)) else { db.leads().update(l.copy(updatedAt = now)); l.id }
+    }
+    suspend fun deleteLead(l: LeadEntity) = db.leads().delete(l)
+
+    /** Turns a lead into an order (prefilled with product price & best cost) and marks the lead Ordered. */
+    suspend fun leadToOrder(l: LeadEntity): Long {
+        val p = l.productId?.let { db.products().get(it) }
+        val s = settings.current
+        val sale = l.offer ?: p?.myPrice ?: 0L
+        val cost = l.productId?.let { bestCost(it) } ?: 0L
+        val oid = saveOrder(
+            OrderEntity(
+                code = "", productId = p?.id, sku = p?.sku.orEmpty(), title = p?.title ?: l.productTitle,
+                qty = 1, salePrice = sale, costPrice = cost, deliveryCost = s.deliveryCost, packaging = s.packaging,
+                codFee = Money.percentOf(sale, s.codFeeBp), customerName = l.name, phone = l.phone, notes = "Lead: ${l.channel}"
+            )
+        )
+        saveLead(l.copy(status = LeadStatus.ORDERED, followUpAt = null))
+        return oid
+    }
+
+    private suspend fun checkFollowUps(notify: Boolean): Int {
+        val due = db.leads().dueFollowUps(System.currentTimeMillis())
+        for (l in due) {
+            if (notify) runCatching { leadNotifier(l) }
+            db.leads().update(l.copy(followUpAt = null, notes = (l.notes + "\n⏰ Follow-up reminder bheja ${com.saleone.core.Dates.formatDateTime(System.currentTimeMillis())}").trim()))
+        }
+        return due.size
+    }
 
     // ---------- Orders ----------
     suspend fun saveOrder(o: OrderEntity): Long {

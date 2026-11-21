@@ -105,13 +105,14 @@ fun MoreScreen(nav: NavHostController) {
                 }
             }
             SectionTitle("Tools")
-            MoreRow("🔔", "Price alerts", if (unread > 0) "$unread naye alerts" else "Price up/down, loss risk, purani listings") { nav.navigate(Routes.ALERTS) }
-            MoreRow("📒", "Customer catalogue", "PDF & image cards — sirf aap ki price") { nav.navigate(Routes.CATALOGUE) }
-            MoreRow("🌐", "Websites / suppliers", "Japan Electronics, Bismillah, Umar, Daraz…") { nav.navigate(Routes.SITES) }
-            MoreRow("🔎", "Browser", "Kisi bhi site se product import") { nav.navigate(Routes.browser("https://www.google.com")) }
+            MoreRow("🔔", "Price alerts", if (unread > 0) "$unread new" else com.saleone.ui.tr("Price up/down, loss risk, old listings", "Price upar/neeche, loss risk, purani listings")) { nav.navigate(Routes.ALERTS) }
+            MoreRow("📒", "Customer catalogue", com.saleone.ui.tr("PDF & image cards — only your price", "PDF & image cards — sirf aap ki price")) { nav.navigate(Routes.CATALOGUE) }
+            MoreRow("🏬", com.saleone.ui.tr("Supplier database", "Supplier database"), com.saleone.ui.tr("Websites, wholesalers, contacts, notes", "Websites, wholesalers, contacts, notes")) { nav.navigate(Routes.SITES) }
+            MoreRow("🖼", "Gallery", com.saleone.ui.tr("Posters, studio shots, cards — share in one tap", "Posters, studio shots, cards — ek tap mein share")) { nav.navigate(Routes.GALLERY) }
+            MoreRow("🔎", "Browser", com.saleone.ui.tr("Import a product from any website", "Kisi bhi site se product import")) { nav.navigate(Routes.browser("https://www.google.com")) }
             SectionTitle("App")
             MoreRow("🎨", "Themes & settings", "Blue/white, premium themes, pricing defaults") { nav.navigate(Routes.SETTINGS) }
-            MoreRow("📘", "Help & Guide", "Step-by-step framework, MIUI tips") { nav.navigate(Routes.HELP) }
+            MoreRow("📘", "Help & Guide", "English • Roman Urdu — step by step") { nav.navigate(Routes.HELP) }
             MoreRow("ℹ", "About", "Tayyab Business Intelligence") { nav.navigate(Routes.ABOUT) }
             Gap(12.dp)
             Text("Sale One v${BuildConfig.VERSION_NAME} • Prepared by Tayyab Shoukat", style = MaterialTheme.typography.labelSmall,
@@ -187,6 +188,7 @@ fun SettingsScreen(nav: NavHostController) {
     var staleDays by remember { mutableStateOf(s.staleDays.toString()) }
     var catTitle by remember { mutableStateOf(s.catalogueTitle) }
     var catFooter by remember { mutableStateOf(s.catalogueFooter) }
+    var target by remember { mutableStateOf(Money.toEditText(s.monthlyTarget)) }
 
     fun save() {
         val oldHours = s.watchHours
@@ -199,7 +201,8 @@ fun SettingsScreen(nav: NavHostController) {
                 minProfit = parseMoney(minProfit) ?: it.minProfit, returnRiskBp = Money.parsePercentToBp(risk) ?: it.returnRiskBp,
                 roundStep = parseMoney(round) ?: it.roundStep, alertThresholdBp = Money.parsePercentToBp(threshold) ?: it.alertThresholdBp,
                 staleDays = staleDays.toIntOrNull()?.coerceIn(1, 120) ?: it.staleDays,
-                catalogueTitle = catTitle.trim(), catalogueFooter = catFooter.trim()
+                catalogueTitle = catTitle.trim(), catalogueFooter = catFooter.trim(),
+                monthlyTarget = parseMoney(target) ?: it.monthlyTarget
             )
         }
         if (app.settings.current.watchHours != oldHours) PriceWatchWorker.schedule(ctx, app.settings.current.watchHours, replace = true)
@@ -208,6 +211,13 @@ fun SettingsScreen(nav: NavHostController) {
 
     Screen(title = "Settings", onBack = { nav.popBackStack() }, actions = { TextButton(onClick = { save() }) { Text("Save") } }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionTitle("🌐 Language / Zaban")
+            com.saleone.ui.Wrap(gap = 8.dp) {
+                FilterChip(selected = s.uiLanguage == "EN", onClick = { app.settings.update { it.copy(uiLanguage = "EN") } }, label = { Text("English") })
+                FilterChip(selected = s.uiLanguage == "UR", onClick = { app.settings.update { it.copy(uiLanguage = "UR") } }, label = { Text("Roman Urdu") })
+            }
+            SectionTitle("🎯 " + com.saleone.ui.tr("Monthly profit goal", "Mahana profit target"))
+            MoneyField(target, { target = it }, "Rs / month")
             SectionTitle("🎨 Theme")
             ThemePicker(s.theme) { id -> app.settings.update { it.copy(theme = id) } }
 
@@ -286,73 +296,6 @@ fun SettingsScreen(nav: NavHostController) {
             Text("Sale One v${BuildConfig.VERSION_NAME} • Prepared by Tayyab Shoukat", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Gap(24.dp)
         }
-    }
-}
-
-// ------------------------------------------------------------------ Sites
-@Composable
-fun SitesScreen(nav: NavHostController) {
-    val app = LocalApp.current
-    val scope = rememberCoroutineScope()
-    val sites by app.repo.sites().collectAsState(initial = emptyList())
-    var editing by remember { mutableStateOf<SiteEntity?>(null) }
-
-    Screen(title = "Websites", subtitle = "Sources, sale pages, search", onBack = { nav.popBackStack() }, actions = {
-        TextButton(onClick = { editing = SiteEntity(name = "", homeUrl = "https://", sort = sites.size + 1) }) { Text("+ Add") }
-    }) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item {
-                Text("Shopify = Deal Scanner + exact price alerts. Daraz = keyword deals. Other = browser + page reading.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            items(sites, key = { it.id }) { site ->
-                SCard(onClick = { editing = site }, padding = 12.dp) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(site.name, style = MaterialTheme.typography.titleSmall)
-                                Pill(site.platform)
-                            }
-                            Text(site.homeUrl, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Switch(checked = site.enabled, onCheckedChange = { v -> scope.launch { app.repo.saveSite(site.copy(enabled = v)) } })
-                    }
-                }
-            }
-        }
-    }
-
-    editing?.let { site ->
-        var name by remember(site.id) { mutableStateOf(site.name) }
-        var home by remember(site.id) { mutableStateOf(site.homeUrl) }
-        var sale by remember(site.id) { mutableStateOf(site.saleUrl) }
-        var search by remember(site.id) { mutableStateOf(site.searchUrl) }
-        var platform by remember(site.id) { mutableStateOf(site.platform) }
-        AlertDialog(
-            onDismissRequest = { editing = null },
-            title = { Text(if (site.id == 0L) "Nayi website" else "Website edit") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field(name, { name = it }, "Name")
-                    Field(home, { home = it }, "Home URL")
-                    Field(sale, { sale = it }, "Sale page URL")
-                    Field(search, { search = it }, "Search URL ({q} = keyword)")
-                    Dropdown("Type", Platform.all, platform, { platform = it })
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    scope.launch { app.repo.saveSite(site.copy(name = name.trim(), homeUrl = home.trim(), saleUrl = sale.trim(), searchUrl = search.trim(), platform = platform)) }
-                    editing = null
-                }, enabled = name.isNotBlank() && home.startsWith("http")) { Text("Save") }
-            },
-            dismissButton = {
-                Row {
-                    if (site.id != 0L) TextButton(onClick = { scope.launch { app.repo.deleteSite(site) }; editing = null }) { Text("Delete", color = Negative) }
-                    TextButton(onClick = { editing = null }) { Text("Cancel") }
-                }
-            }
-        )
     }
 }
 

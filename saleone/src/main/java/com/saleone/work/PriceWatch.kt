@@ -68,6 +68,31 @@ object Notifier {
     }
 }
 
+object LeadNotifier {
+    fun notify(context: Context, l: com.saleone.data.LeadEntity) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        Notifier.ensureChannel(context)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("openSales", true)
+        }
+        val pi = PendingIntent.getActivity(context, 900000 + l.id.toInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val text = "${l.name} — ${l.productTitle.ifBlank { "lead" }}. Abhi message karein, sale close karein!"
+        val n = NotificationCompat.Builder(context, Notifier.CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_tag)
+            .setContentTitle("⏰ Follow-up: ${l.name}")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        try { NotificationManagerCompat.from(context).notify(900000 + l.id.toInt(), n) } catch (e: SecurityException) { }
+    }
+}
+
 class PriceWatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as SaleOneApp

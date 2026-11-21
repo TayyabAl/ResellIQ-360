@@ -143,7 +143,13 @@ data class SiteEntity(
     val searchUrl: String = "",
     val platform: String = Platform.OTHER,
     val enabled: Boolean = true,
-    val sort: Int = 0
+    val sort: Int = 0,
+    // ---- v2: supplier database ----
+    val phone: String = "",
+    val city: String = "",
+    val category: String = "",
+    val notes: String = "",
+    val rating: Int = 0
 )
 
 object OrderStatus {
@@ -216,3 +222,33 @@ data class ProductRow(
 ) {
     val mainImage: String? get() = images.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
 }
+
+object LeadStatus {
+    const val NEW = "NEW"
+    const val TALKING = "TALKING"
+    const val OFFER = "OFFER"
+    const val ORDERED = "ORDERED"
+    const val LOST = "LOST"
+    val all = listOf(NEW, TALKING, OFFER, ORDERED, LOST)
+    val open = listOf(NEW, TALKING, OFFER)
+    fun label(s: String) = when (s) {
+        NEW -> "New"; TALKING -> "Talking"; OFFER -> "Offer"; ORDERED -> "Ordered"; LOST -> "Lost"; else -> s
+    }
+}
+
+/** A buyer who messaged (FB Marketplace / WhatsApp / Instagram) — the sales pipeline before an order. */
+@Entity(tableName = "leads")
+data class LeadEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val phone: String = "",
+    val productId: Long? = null,
+    val productTitle: String = "",
+    val channel: String = "FB Marketplace",
+    val status: String = LeadStatus.NEW,
+    val offer: Long? = null,
+    val followUpAt: Long? = null,
+    val notes: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+)

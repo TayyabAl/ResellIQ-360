@@ -72,8 +72,9 @@ import kotlinx.coroutines.launch
 
 private val orderFilters = listOf("Open", "Delivered", "COD pending", "Returned", "All")
 
+/** Orders list + COD summary (shown inside the Sales hub). */
 @Composable
-fun OrdersScreen(nav: NavHostController) {
+fun OrdersContent(nav: NavHostController) {
     val app = LocalApp.current
     val orders by app.repo.orders().collectAsState(initial = emptyList())
     var filter by rememberSaveable { mutableStateOf("Open") }
@@ -87,30 +88,21 @@ fun OrdersScreen(nav: NavHostController) {
             else -> orders
         }
     }
-    Screen(
-        title = "Orders & COD",
-        subtitle = "${orders.size} orders",
-        floating = {
-            ExtendedFloatingActionButton(onClick = { nav.navigate(Routes.order()) }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Order") },
-                containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
-        }
-    ) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile("Open", "${orders.count { Insights.isOpen(it) }}", Modifier.weight(1f))
-                    StatTile("COD pending", money(Insights.codPending(orders)), Modifier.weight(1f), color = Warning)
-                    StatTile("Is mahine", money(Insights.monthProfit(orders)), Modifier.weight(1f), color = Positive)
-                }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Open", "${orders.count { Insights.isOpen(it) }}", Modifier.weight(1f), emoji = "📦")
+                StatTile("COD pending", money(Insights.codPending(orders)), Modifier.weight(1f), emoji = "💵", color = Warning)
+                StatTile("This month", money(Insights.monthProfit(orders)), Modifier.weight(1f), emoji = "📈", color = Positive)
             }
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(orderFilters) { f -> FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f) }) }
-                }
-            }
-            if (shown.isEmpty()) item { EmptyState("📦", "Koi order nahi", "Customer ka order aaye to + Order dabayein.") }
-            items(shown, key = { it.id }) { o -> OrderCard(o) { nav.navigate(Routes.order(o.id)) } }
         }
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(orderFilters) { f -> FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f) }) }
+            }
+        }
+        if (shown.isEmpty()) item { EmptyState("📦", "No orders", com.saleone.ui.tr("When a customer orders, tap + to add it.", "Customer ka order aaye to + dabayein.")) }
+        items(shown, key = { it.id }) { o -> OrderCard(o) { nav.navigate(Routes.order(o.id)) } }
     }
 }
 

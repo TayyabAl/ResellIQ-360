@@ -20,9 +20,13 @@ class SaleOneApp : Application() {
     lateinit var repo: Repository private set
     lateinit var images: ImageTools private set
     lateinit var catalogue: CatalogueBuilder private set
+    lateinit var scenes: com.saleone.media.SceneRenderer private set
 
     /** Hand-off between the browser / deal list and the "new product" review screen. */
     @Volatile var pendingDraft: ExtractedProduct? = null
+
+    /** Which Sales sub-tab to open next (e.g. Leads from a follow-up notification). */
+    @Volatile var pendingSalesTab: Int? = null
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -30,14 +34,15 @@ class SaleOneApp : Application() {
         super.onCreate()
         db = SaleDb.build(this)
         settings = SettingsStore(this)
-        repo = Repository(db, settings) { alert -> Notifier.notify(this, alert) }
+        repo = Repository(db, settings, { alert -> Notifier.notify(this, alert) }, { lead -> com.saleone.work.LeadNotifier.notify(this, lead) })
         images = ImageTools(this)
         catalogue = CatalogueBuilder(images)
+        scenes = com.saleone.media.SceneRenderer(this)
         Notifier.ensureChannel(this)
         PriceWatchWorker.schedule(this, settings.current.watchHours, replace = false)
         scope.launch {
             runCatching { repo.ensureDefaultSites() }
-            runCatching { images.cleanupOut() }
+            runCatching { images.cleanupTemp() }
         }
     }
 }

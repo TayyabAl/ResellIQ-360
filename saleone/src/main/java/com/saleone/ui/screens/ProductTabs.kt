@@ -461,50 +461,114 @@ fun FbKitTab(p: ProductEntity) {
     var fbUrl by remember(p.id) { mutableStateOf(p.fbUrl) }
     var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val kit = remember(p, s, lang) { ListingKitBuilder.build(p, s, lang) }
+    val suggested = remember(p.title, p.specs) { FbOptions.suggestCategory(p.title, p.specs) }
+    val fbBlue = androidx.compose.ui.graphics.Color(0xFF1877F2)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (p.myPrice == null) SCard { Text("⚠ Pehle Pricing tab mein selling price lagayein.", color = Warning) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Description:", style = MaterialTheme.typography.labelLarge)
-            FilterChip(selected = lang == "UR", onClick = { lang = "UR" }, label = { Text("Roman Urdu") })
-            FilterChip(selected = lang == "EN", onClick = { lang = "EN" }, label = { Text("English") })
+        // Header mimicking FB "New listing"
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(fbBlue, androidx.compose.ui.graphics.Color(0xFF0A4FC4))))
+                .padding(16.dp)
+        ) {
+            Text("Facebook Marketplace • New listing", color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleMedium)
+            Text(com.saleone.ui.tr("Same order as the FB form — copy each field and paste. 2 minutes per listing.",
+                "FB form wali tarteeb — har field copy karke paste karein. 2 minute mein listing."),
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+            Gap(10.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { ctx.copy("Listing", kit.allText()) }, modifier = Modifier.weight(1f),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color.White, contentColor = fbBlue)) { Text("Copy all") }
+                OutlinedButton(onClick = { ctx.openExternal("https://www.facebook.com/marketplace/create/item") }, modifier = Modifier.weight(1f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White)) {
+                    Text("Open FB ↗", color = androidx.compose.ui.graphics.Color.White)
+                }
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { ctx.copy("Listing", kit.allText()) }, modifier = Modifier.weight(1f)) { Text("Sab copy") }
-            OutlinedButton(onClick = { ctx.openExternal("https://www.facebook.com/marketplace/create/item") }, modifier = Modifier.weight(1f)) { Text("Marketplace ↗") }
-        }
+        if (p.myPrice == null) SCard { Text(com.saleone.ui.tr("⚠ Set a selling price in the Pricing tab first.", "⚠ Pehle Pricing tab mein selling price lagayein."), color = Warning) }
+
+        FbStep(1, "Photos")
         Button(onClick = {
-            if (p.imageList.isEmpty()) { ctx.toast("Is product ki koi image nahi"); return@Button }
+            if (p.imageList.isEmpty()) { ctx.toast("No images"); return@Button }
             progress = 0 to p.imageList.size
             scope.launch {
                 val n = exportForMarketplace(app, p) { a, b -> progress = a to b }
                 progress = null
-                ctx.toast("$n images gallery mein save (Pictures/SaleOne/${p.sku})")
+                ctx.toast("$n images → Pictures/SaleOne/${p.sku}")
             }
-        }, enabled = progress == null, modifier = Modifier.fillMaxWidth()) { Text("📥 Images gallery mein save (1080×1080)", maxLines = 1) }
-        progress?.let { (a, b) ->
-            LinearProgressIndicator(progress = { if (b == 0) 0f else a.toFloat() / b }, modifier = Modifier.fillMaxWidth())
+        }, enabled = progress == null, modifier = Modifier.fillMaxWidth()) { Text("📥 Save ${p.imageList.size} photos to gallery (1080×1080)", maxLines = 1) }
+        progress?.let { (a, b) -> LinearProgressIndicator(progress = { if (b == 0) 0f else a.toFloat() / b }, modifier = Modifier.fillMaxWidth()) }
+        Text(com.saleone.ui.tr("Tip: put the poster / studio shot first — the first photo sells.", "Tip: poster ya studio shot pehle lagayein — pehli photo hi bechti hai."),
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        FbStep(2, "Category")
+        Dropdown("Category", FbOptions.categories, if (p.category in FbOptions.categories) p.category else suggested,
+            { c -> scope.launch { app.repo.saveProduct(p.copy(category = c)) } },
+            display = { c -> (FbOptions.groups.firstOrNull { c in it.second }?.first?.let { "$it › " } ?: "") + c })
+        if (p.category != suggested) TextButton(onClick = { scope.launch { app.repo.saveProduct(p.copy(category = suggested)) } }) {
+            Text("✨ Suggested: $suggested")
         }
 
-        CopyRow("Title", kit.title)
-        CopyRow("Price", kit.price)
-        Dropdown("Category", FbOptions.categories, p.category, { c -> scope.launch { app.repo.saveProduct(p.copy(category = c)) } })
-        Dropdown("Condition", FbOptions.conditions, p.condition, { c -> scope.launch { app.repo.saveProduct(p.copy(condition = c)) } })
-        CopyRow("Description", kit.description, multiline = true)
-        CopyRow("Location", kit.location)
-        CopyRow("Product tags", kit.tags)
-        OutlinedButton(onClick = { ctx.shareText(kit.description) }, modifier = Modifier.fillMaxWidth()) { Text("WhatsApp / share text") }
+        FbStep(3, "Condition")
+        com.saleone.ui.Wrap(gap = 8.dp) {
+            FbOptions.conditions.forEach { c ->
+                FilterChip(selected = kit.condition == c, onClick = { scope.launch { app.repo.saveProduct(p.copy(condition = c)) } }, label = { Text(c) })
+            }
+        }
 
-        SectionTitle("Listing lag gayi?")
+        FbStep(4, "Brand • Size")
+        CopyRow("Brand", kit.brand)
+        if (kit.size.isNotBlank()) CopyRow("Size", kit.size)
+
+        FbStep(5, "What are you selling?")
+        CopyRow("Title", kit.title)
+
+        FbStep(6, "Price (Rs)")
+        CopyRow("Price", kit.price)
+
+        FbStep(7, "Location")
+        CopyRow("Location", kit.location)
+
+        FbStep(8, "Description")
+        com.saleone.ui.Wrap(gap = 8.dp) {
+            FilterChip(selected = lang == "UR", onClick = { lang = "UR" }, label = { Text("Roman Urdu") })
+            FilterChip(selected = lang == "EN", onClick = { lang = "EN" }, label = { Text("English") })
+        }
+        CopyRow("Description", kit.description, multiline = true)
+
+        FbStep(9, "Availability & settings")
+        SCard {
+            KeyValue("Availability", "List as In Stock")
+            Text(com.saleone.ui.tr("Use \"In Stock\" — you can sell the same item many times from your supplier.",
+                "\"In Stock\" rakhein — supplier se same item baar baar bech sakte hain."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            KeyValue("Hide from friends", com.saleone.ui.tr("Your choice", "Aap ki marzi"))
+            KeyValue("Commenting", "On")
+            Text(com.saleone.ui.tr("Comments build trust and bring more buyers.", "Comments se trust aur buyers barhte hain."),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        OutlinedButton(onClick = { ctx.shareText(kit.description) }, modifier = Modifier.fillMaxWidth()) { Text("Share text (WhatsApp / groups)") }
+
+        SectionTitle(com.saleone.ui.tr("Published?", "Listing lag gayi?"))
         SCard {
             Field(fbUrl, { fbUrl = it }, "FB listing link (optional)", keyboard = androidx.compose.ui.text.input.KeyboardType.Uri)
             Gap(8.dp)
             Button(onClick = {
-                scope.launch { app.repo.setStatus(p.id, ProductStatus.LISTED, fbUrl.trim()); ctx.toast("Listed ✓ — age tracking shuru") }
-            }, modifier = Modifier.fillMaxWidth()) { Text(if (p.status == ProductStatus.LISTED) "✓ Listed (update)" else "Listed mark karo") }
-            if (p.fbUrl.isNotBlank()) TextButton(onClick = { ctx.openExternal(p.fbUrl) }) { Text("Meri listing kholo ↗") }
+                scope.launch { app.repo.setStatus(p.id, ProductStatus.LISTED, fbUrl.trim()); ctx.toast("Listed ✓") }
+            }, modifier = Modifier.fillMaxWidth()) { Text(if (p.status == ProductStatus.LISTED) "✓ Listed (update)" else com.saleone.ui.tr("Mark as listed", "Listed mark karo")) }
+            if (p.fbUrl.isNotBlank()) TextButton(onClick = { ctx.openExternal(p.fbUrl) }) { Text("Open my listing ↗") }
         }
         Gap(20.dp)
+    }
+}
+
+@Composable
+private fun FbStep(n: Int, title: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+        Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(0xFF1877F2)), contentAlignment = Alignment.Center) {
+            Text("$n", color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall)
     }
 }
 

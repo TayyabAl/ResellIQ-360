@@ -112,10 +112,10 @@ fun ProductsScreen(nav: NavHostController) {
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )
                 DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
-                    DropdownMenuItem(text = { Text("🔗 Link paste karo") }, onClick = { addMenu = false; nav.navigate(Routes.edit()) })
-                    DropdownMenuItem(text = { Text("🌐 Browser se import") }, onClick = { addMenu = false; nav.navigate(Routes.browser("https://www.google.com")) })
-                    DropdownMenuItem(text = { Text("🔥 Deals / Radar se") }, onClick = { addMenu = false; nav.navigate(Routes.RADAR) })
-                    DropdownMenuItem(text = { Text("✍ Manual entry") }, onClick = { addMenu = false; nav.navigate(Routes.edit(url = "manual")) })
+                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("🔗 Paste a link", "🔗 Link paste karo")) }, onClick = { addMenu = false; nav.navigate(Routes.edit()) })
+                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("🌐 Import from browser", "🌐 Browser se import")) }, onClick = { addMenu = false; nav.navigate(Routes.browser("https://www.google.com")) })
+                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("🔥 From Deals / Radar", "🔥 Deals / Radar se")) }, onClick = { addMenu = false; nav.navigate(Routes.RADAR) })
+                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("✍ Manual entry", "✍ Manual entry")) }, onClick = { addMenu = false; nav.navigate(Routes.edit(url = "manual")) })
                 }
             }
         }
@@ -132,8 +132,9 @@ fun ProductsScreen(nav: NavHostController) {
                 items(filters) { f -> FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f) }) }
             }
             if (shown.isEmpty()) {
-                EmptyState("🛍", if (rows.isEmpty()) "Pehla product add karein" else "Kuch nahi mila",
-                    if (rows.isEmpty()) "Kisi bhi website ka product link paste karein, ya browser mein product khol kar Import dabayein." else "Filter ya search badal kar dekhein.")
+                EmptyState("🛍", if (rows.isEmpty()) com.saleone.ui.tr("Add your first product", "Pehla product add karein") else com.saleone.ui.tr("Nothing found", "Kuch nahi mila"),
+                    if (rows.isEmpty()) com.saleone.ui.tr("Paste any product link, or open a product in the browser and tap Import.", "Kisi bhi website ka product link paste karein, ya browser mein product khol kar Import dabayein.")
+                    else com.saleone.ui.tr("Try another filter or search.", "Filter ya search badal kar dekhein."))
             } else {
                 LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(shown, key = { it.id }) { p -> ProductCard(p, s) { nav.navigate(Routes.product(p.id)) } }

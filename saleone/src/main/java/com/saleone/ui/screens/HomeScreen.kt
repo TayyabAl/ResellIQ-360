@@ -171,7 +171,7 @@ fun HomeScreen(nav: NavHostController) {
             GradientCard {
                 Text("Assalam o Alaikum, ${s.businessName} 👋", color = on.copy(alpha = 0.9f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(10.dp))
-                Text("Is mahine ka profit", color = on.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
+                Text(com.saleone.ui.tr("Profit this month", "Is mahine ka profit"), color = on.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
                 AnimatedMoney(monthProfit, MaterialTheme.typography.displaySmall, on)
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,6 +180,16 @@ fun HomeScreen(nav: NavHostController) {
                     HeroChip("Orders", "$openOrders", on, Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(10.dp))
+                val target = s.monthlyTarget.coerceAtLeast(1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(com.saleone.ui.tr("Goal", "Target") + " ${((monthProfit * 100) / target).coerceIn(0L, 999L)}%", color = on, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    LinearProgressIndicator(progress = { (monthProfit.toFloat() / target).coerceIn(0f, 1f) },
+                        modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(50)), color = on, trackColor = on.copy(alpha = 0.25f))
+                    Spacer(Modifier.width(8.dp))
+                    Text(money(target), color = on.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
+                }
+                Spacer(Modifier.height(6.dp))
                 Text("COD pending: ${money(codPending)} • ${Dates.format(System.currentTimeMillis(), "EEE, dd MMM")}",
                     color = on.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
             }
@@ -195,19 +205,19 @@ fun HomeScreen(nav: NavHostController) {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionTile(Icons.Filled.Refresh, "Price check", Modifier.weight(1f)) {
-                        PriceWatchWorker.runNow(ctx); ctx.toast("Price check shuru — results Alerts mein")
+                        PriceWatchWorker.runNow(ctx); ctx.toast("Price check started — see Alerts")
                     }
                     ActionTile(Icons.Filled.ShoppingCart, "New order", Modifier.weight(1f)) { nav.navigate(Routes.order()) }
                     ActionTile(Icons.Filled.Info, "Guide", Modifier.weight(1f)) { nav.navigate(Routes.HELP) }
-                    ActionTile(Icons.Filled.Settings, "Themes", Modifier.weight(1f)) { nav.navigate(Routes.SETTINGS) }
+                    ActionTile(Icons.Filled.Settings, "Gallery", Modifier.weight(1f)) { nav.navigate(Routes.GALLERY) }
                 }
             }
         }
         // ---------- Framework pipeline ----------
         item {
             Column {
-                SectionTitle("Business framework", action = "Guide", onAction = { nav.navigate(Routes.HELP) })
-                Text("Har product in 6 steps se guzarta hai. Tap karke us step par jayein.",
+                SectionTitle(com.saleone.ui.tr("Business framework", "Business framework"), action = "Guide", onAction = { nav.navigate(Routes.HELP) })
+                Text(com.saleone.ui.tr("Every product moves through 6 steps. Tap a step to work on it.", "Har product in 6 steps se guzarta hai. Tap karke us step par jayein."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -229,7 +239,7 @@ fun HomeScreen(nav: NavHostController) {
                                 when (step) {
                                     FlowStep.SOURCE -> nav.navigate(Routes.edit())
                                     FlowStep.PRICE, FlowStep.MEDIA, FlowStep.LIST -> nav.switchTab(Routes.PRODUCTS)
-                                    FlowStep.SELL, FlowStep.CASH -> nav.switchTab(Routes.ORDERS)
+                                    FlowStep.SELL, FlowStep.CASH -> { app.pendingSalesTab = 1; nav.switchTab(Routes.ORDERS) }
                                 }
                             }
                         }
@@ -238,7 +248,7 @@ fun HomeScreen(nav: NavHostController) {
             }
         }
         if (nextTasks.isNotEmpty()) {
-            item { SectionTitle("Aaj ke next kaam") }
+            item { SectionTitle(com.saleone.ui.tr("Today's next actions", "Aaj ke next kaam")) }
             nextTasks.forEach { (p, step) ->
                 item(key = "task${p.id}") {
                     SCard(onClick = { nav.navigate(Routes.product(p.id)) }, padding = 10.dp) {
@@ -247,7 +257,7 @@ fun HomeScreen(nav: NavHostController) {
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(p.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("Step ${step.no}: ${step.hint}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Step ${step.no}: ${com.saleone.ui.stepHint(step)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Text(step.emoji, style = MaterialTheme.typography.titleLarge)
                         }
@@ -264,7 +274,7 @@ fun HomeScreen(nav: NavHostController) {
             }
         }
         if (loss.isNotEmpty()) {
-            item { SectionTitle("⚠ Price update karein") }
+            item { SectionTitle(com.saleone.ui.tr("⚠ Update these prices", "⚠ Price update karein")) }
             loss.take(3).forEach { p ->
                 item(key = "loss${p.id}") { ProductMini(p, money(Insights.profit(p, s)), Negative) { nav.navigate(Routes.product(p.id)) } }
             }
@@ -273,8 +283,8 @@ fun HomeScreen(nav: NavHostController) {
         if (alerts.isEmpty()) {
             item {
                 SCard {
-                    Text("Abhi koi alert nahi ✨", style = MaterialTheme.typography.titleSmall)
-                    Text("Product ke sath source link add karein — app khud price check karegi aur badalne par notification degi.",
+                    Text(com.saleone.ui.tr("No alerts yet ✨", "Abhi koi alert nahi ✨"), style = MaterialTheme.typography.titleSmall)
+                    Text(com.saleone.ui.tr("Add a source link to a product — the app checks prices and notifies you on changes.", "Product ke sath source link add karein — app khud price check karegi aur badalne par notification degi."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -311,7 +321,7 @@ private fun PipelineCard(step: FlowStep, count: Int, fraction: Float?, modifier:
         }
         Spacer(Modifier.height(6.dp))
         Text("$count", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-        Text(step.hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(com.saleone.ui.stepHint(step), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
         if (fraction != null) {
             Spacer(Modifier.height(6.dp))
             LinearProgressIndicator(progress = { fraction.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)),

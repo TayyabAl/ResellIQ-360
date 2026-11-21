@@ -127,6 +127,7 @@ fun ProductEditScreen(nav: NavHostController, productId: Long, initialUrl: Strin
         site = siteNameFor(e.originalUrl.ifBlank { url }, sites).ifBlank { e.sourceWebsite.orEmpty() }
         cost = Money.toEditText(e.pricePaisa)
         specs = e.specs.joinToString("\n") { "${it.first}: ${it.second}" }
+        category = FbOptions.suggestCategory(e.title.orEmpty(), specs)
         desc = e.description.orEmpty().take(2000)
         if (e.originalUrl.isNotBlank()) url = e.originalUrl
         images.clear(); images.addAll(e.images.take(12))
