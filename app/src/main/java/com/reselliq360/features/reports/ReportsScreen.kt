@@ -49,7 +49,7 @@ class ReportsViewModel(private val c: AppContainer) : ViewModel() {
 
     private fun currentRange(): ReportsRepository.Range { val (f, t) = preset.range(); return ReportsRepository.Range(f, t) }
 
-    fun setPreset(p: DatePreset) { preset = p; refresh() }
+    fun choosePreset(p: DatePreset) { preset = p; refresh() }
 
     fun refresh() {
         viewModelScope.launch {
@@ -107,7 +107,7 @@ fun ReportsScreen(nav: NavController) {
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri -> if (uri != null) vm.writeCsv(uri, exportTab) }
 
     ScreenColumn {
-        ChipRow(DatePreset.entries, vm.preset, { it.label }) { vm.setPreset(it) }
+        ChipRow(DatePreset.entries, vm.preset, { it.label }) { vm.choosePreset(it) }
         ChipRow(ReportTab.entries, vm.tab, { it.label }) { vm.tab = it }
         if (vm.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (s == null) { EmptyState("No report", "Could not build the report."); return@ScreenColumn }

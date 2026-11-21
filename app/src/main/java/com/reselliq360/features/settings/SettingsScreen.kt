@@ -52,7 +52,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    fun setTheme(t: String) { theme = t; viewModelScope.launch { c.settings.put(SettingsRepository.THEME, t) } }
+    fun chooseTheme(t: String) { theme = t; viewModelScope.launch { c.settings.put(SettingsRepository.THEME, t) } }
 
     fun saveTexts() {
         viewModelScope.launch {
@@ -114,7 +114,7 @@ fun SettingsScreen(nav: NavController) {
 
     ScreenColumn {
         SectionCard("Appearance") {
-            ChipRow(listOf("DARK", "LIGHT", "SYSTEM"), vm.theme, { it.lowercase().replaceFirstChar { c -> c.uppercase() } }) { vm.setTheme(it) }
+            ChipRow(listOf("DARK", "LIGHT", "SYSTEM"), vm.theme, { it.lowercase().replaceFirstChar { c -> c.uppercase() } }) { vm.chooseTheme(it) }
         }
         SectionCard("Pricing") {
             Text("Margins used for Competitive / Recommended / Premium suggestions.", style = MaterialTheme.typography.bodySmall)
