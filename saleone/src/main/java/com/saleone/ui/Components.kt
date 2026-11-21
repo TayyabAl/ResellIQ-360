@@ -44,6 +44,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -114,7 +116,7 @@ fun Context.toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).s
 fun Context.copy(label: String, text: String) {
     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText(label, text))
-    toast("$label copy ho gaya ✓")
+    toast("$label copy ho gaya ")
 }
 
 fun Context.openExternal(url: String) {
@@ -203,12 +205,12 @@ fun SCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding:
 }
 
 @Composable
-fun StatTile(label: String, value: String, modifier: Modifier = Modifier, emoji: String? = null, color: Color = MaterialTheme.colorScheme.primary, onClick: (() -> Unit)? = null) {
+fun StatTile(label: String, value: String, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = MaterialTheme.colorScheme.primary, onClick: (() -> Unit)? = null) {
     SCard(modifier, onClick = onClick, padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (emoji != null) {
+            if (icon != null) {
                 Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(color.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                    Text(emoji, fontSize = 14.sp)
+                    Icon(icon, null, tint = color, modifier = Modifier.size(16.dp))
                 }
                 Spacer(Modifier.width(6.dp))
             }
@@ -250,7 +252,7 @@ fun Thumb(ref: String?, size: Dp = 64.dp, modifier: Modifier = Modifier) {
         modifier.size(size).clip(shape).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), shape),
         contentAlignment = Alignment.Center
     ) {
-        if (ref.isNullOrBlank()) Text("📦", style = MaterialTheme.typography.titleLarge)
+        if (ref.isNullOrBlank()) Icon(Icons.Outlined.Inventory2, null, tint = Color(0xFFB0B8C6), modifier = Modifier.size(size / 2))
         else AsyncImage(model = ref, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(4.dp))
     }
 }
@@ -315,10 +317,13 @@ fun CopyRow(label: String, value: String, multiline: Boolean = false) {
 }
 
 @Composable
-fun EmptyState(emoji: String, title: String, text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+fun EmptyState(
+    @Suppress("UNUSED_PARAMETER") tag: String, title: String, text: String, modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null, icon: ImageVector = Icons.Outlined.Inbox
+) {
     Column(modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-            Text(emoji, fontSize = 30.sp)
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
         }
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -405,7 +410,7 @@ fun FlowStepper(state: FlowState, modifier: Modifier = Modifier, compact: Boolea
                             .border(2.dp, if (done || isNext) primary else outline, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (done) "✓" else "${step.no}", color = if (done) MaterialTheme.colorScheme.onPrimary else if (isNext) primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(if (done) "" else "${step.no}", color = if (done) MaterialTheme.colorScheme.onPrimary else if (isNext) primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
                 }

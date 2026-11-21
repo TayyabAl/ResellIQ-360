@@ -45,6 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Storefront
 import com.saleone.core.UrlCheck
 import com.saleone.core.UrlValidator
 import com.saleone.core.net.FetchResult
@@ -109,7 +112,7 @@ fun SitesScreen(nav: NavHostController) {
     }
 
     editing?.let { site ->
-        SupplierEditor(site, onClose = { editing = null }, onSave = { scope.launch { app.repo.saveSite(it); ctx.toast("Saved ✓") }; editing = null },
+        SupplierEditor(site, onClose = { editing = null }, onSave = { scope.launch { app.repo.saveSite(it); ctx.toast("Saved ") }; editing = null },
             onDelete = { scope.launch { app.repo.deleteSite(site) }; editing = null })
         return
     }
@@ -127,9 +130,9 @@ fun SitesScreen(nav: NavHostController) {
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatTile("Suppliers", "${sites.size}", Modifier.weight(1f), emoji = "🏬")
-                    StatTile("Auto price", "${sites.count { it.platform == Platform.SHOPIFY }}", Modifier.weight(1f), emoji = "⚡")
-                    StatTile("Products", "${productCounts.values.sum()}", Modifier.weight(1f), emoji = "📦")
+                    StatTile("Suppliers", "${sites.size}", Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.Storefront)
+                    StatTile("Auto price", "${sites.count { it.platform == Platform.SHOPIFY }}", Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.Bolt)
+                    StatTile("Products", "${productCounts.values.sum()}", Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.Inventory2)
                 }
             }
             item {
@@ -141,7 +144,7 @@ fun SitesScreen(nav: NavHostController) {
                     (listOf("All") + supplierCategories).forEach { c -> FilterChip(selected = cat == c, onClick = { cat = c }, label = { Text(c) }) }
                 }
             }
-            if (shown.isEmpty()) item { EmptyState("🏬", "No suppliers", tr("Save every website / wholesaler you buy from — URL, contact, notes.", "Har website / wholesaler save karein — URL, contact, notes.")) }
+            if (shown.isEmpty()) item { EmptyState("", "No suppliers", tr("Save every website / wholesaler you buy from — URL, contact, notes.", "Har website / wholesaler save karein — URL, contact, notes.")) }
             items(shown, key = { it.id }) { site ->
                 val count = productCounts[UrlValidator.host(site.homeUrl)] ?: 0
                 SCard(padding = 12.dp) {
@@ -149,7 +152,7 @@ fun SitesScreen(nav: NavHostController) {
                         Column(Modifier.weight(1f)) {
                             Wrap {
                                 Text(site.name, style = MaterialTheme.typography.titleSmall)
-                                Pill(when (site.platform) { Platform.SHOPIFY -> "⚡ Auto price"; Platform.DARAZ -> "Daraz"; else -> "Website" })
+                                Pill(when (site.platform) { Platform.SHOPIFY -> "Auto price"; Platform.DARAZ -> "Daraz"; else -> "Website" })
                                 if (site.category.isNotBlank()) Pill(site.category, MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(site.homeUrl, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -206,7 +209,7 @@ private fun SupplierEditor(site: SiteEntity, onClose: () -> Unit, onSave: (SiteE
                 Platform.SHOPIFY -> {
                     if (sale.isBlank()) sale = "$base/collections/all"
                     if (search.isBlank()) search = "$base/search?q={q}"
-                    ctx.toast("⚡ Shopify store — automatic price alerts + Deal Scanner ON")
+                    ctx.toast("Shopify store — automatic price alerts + Deal Scanner ON")
                 }
                 Platform.DARAZ -> if (search.isBlank()) search = "https://www.daraz.pk/catalog/?q={q}"
                 else -> if (search.isBlank()) search = "https://www.google.com/search?q=site%3A" + URLEncoder.encode(host, "UTF-8") + "+{q}"
@@ -223,11 +226,14 @@ private fun SupplierEditor(site: SiteEntity, onClose: () -> Unit, onSave: (SiteE
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle("Website")
+            Text(tr("Type the supplier name — the website is suggested automatically.", "Supplier ka naam likhein — website khud suggest hogi."),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            com.saleone.ui.SupplierField(name, { name = it }, { pick -> home = pick.url; platform = pick.platform; if (sale.isBlank()) sale = pick.url },
+                label = "Supplier name *", autoSave = false)
             Field(home, { home = it }, "Website URL *", keyboard = androidx.compose.ui.text.input.KeyboardType.Uri)
             OutlinedButton(onClick = { autoFill() }, enabled = !detecting, modifier = Modifier.fillMaxWidth()) {
-                Text(if (detecting) "Checking…" else "⚡ Auto-detect (Shopify / Daraz / other)")
+                Text(if (detecting) "Checking…" else "Auto-detect (Shopify / Daraz / other)")
             }
-            Field(name, { name = it }, "Supplier name *")
             Field(sale, { sale = it }, "Sale / deals page URL", keyboard = androidx.compose.ui.text.input.KeyboardType.Uri)
             Field(search, { search = it }, "Search URL ({q} = keyword)", keyboard = androidx.compose.ui.text.input.KeyboardType.Uri)
             Dropdown("Type", Platform.all, platform, { platform = it }, display = { when (it) { Platform.SHOPIFY -> "Shopify (auto price)"; Platform.DARAZ -> "Daraz"; else -> "Other website" } })

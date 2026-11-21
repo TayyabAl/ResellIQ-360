@@ -52,20 +52,14 @@ val Gold = Color(0xFFF5C04A)
 
 object Themes {
     val all = listOf(
-        // ---- Blue & White (default) ----
-        SaleTheme("royal_blue", "Royal Blue", "Blue & white • default", false,
-            primary = Color(0xFF1D4ED8), accent = Color(0xFF38BDF8), heroStart = Color(0xFF0A1A4F),
+        SaleTheme("royal_blue", "Light Blue", "Blue & white • default", false,
+            primary = Color(0xFF1146E0), accent = Color(0xFF3D7BFF), heroStart = Color(0xFF0A2C9E),
             background = Color(0xFFF3F6FC), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
             outline = Color(0xFFE1E7F2), onBg = Color(0xFF0B1530), muted = Color(0xFF64748B)),
-        SaleTheme("ocean_white", "Ocean White", "Light sky blue", false,
-            primary = Color(0xFF0284C7), accent = Color(0xFF22D3EE), heroStart = Color(0xFF083344),
-            background = Color(0xFFF2F8FC), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
-            outline = Color(0xFFDCEAF3), onBg = Color(0xFF082F49), muted = Color(0xFF5B7083)),
-        SaleTheme("sapphire_night", "Sapphire Night", "Navy dark • premium", true,
+        SaleTheme("sapphire_night", "Dark Navy", "Navy dark • premium", true,
             primary = Color(0xFF3B82F6), accent = Color(0xFF38BDF8), heroStart = Color(0xFF0A1A4F),
             background = Color(0xFF050A1C), surface = Color(0xFF0A1230), card = Color(0xFF0F1A40),
             outline = Color(0xFF1E2B57), onBg = Color(0xFFEAF0FF), muted = Color(0xFF8FA0C8), premium = true),
-        // ---- Premium ----
         SaleTheme("black_gold", "Black Gold", "Luxury • premium", true,
             primary = Color(0xFFD4AF37), accent = Color(0xFFF7DC8B), heroStart = Color(0xFF1A1405),
             background = Color(0xFF070707), surface = Color(0xFF0F0F0F), card = Color(0xFF171717),
@@ -73,27 +67,7 @@ object Themes {
         SaleTheme("platinum", "Platinum", "Executive light • premium", false,
             primary = Color(0xFF111827), accent = Color(0xFF6B7280), heroStart = Color(0xFF000000),
             background = Color(0xFFF4F4F6), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
-            outline = Color(0xFFE5E7EB), onBg = Color(0xFF0B0B0F), muted = Color(0xFF6B7280), premium = true),
-        SaleTheme("emerald_luxe", "Emerald Luxe", "Green & gold • premium", true,
-            primary = Color(0xFF10B981), accent = Color(0xFFD4AF37), heroStart = Color(0xFF022C22),
-            background = Color(0xFF04120D), surface = Color(0xFF081C15), card = Color(0xFF0D261D),
-            outline = Color(0xFF173B2E), onBg = Color(0xFFE9FBF3), muted = Color(0xFF8DB3A3), premium = true),
-        SaleTheme("royal_purple", "Royal Purple", "Bold & modern", true,
-            primary = Color(0xFF8B5CF6), accent = Color(0xFFEC4899), heroStart = Color(0xFF1E0B3D),
-            background = Color(0xFF0B0716), surface = Color(0xFF130D24), card = Color(0xFF1B1333),
-            outline = Color(0xFF2E2250), onBg = Color(0xFFF4F0FF), muted = Color(0xFFA59CC4)),
-        SaleTheme("rose_light", "Rose Light", "Soft light", false,
-            primary = Color(0xFFE11D48), accent = Color(0xFFF97316), heroStart = Color(0xFF4C0519),
-            background = Color(0xFFFFF6F7), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
-            outline = Color(0xFFF5DDE2), onBg = Color(0xFF1F1315), muted = Color(0xFF7A6468)),
-        SaleTheme("midnight_gold", "Midnight Gold", "Dark & warm", true,
-            primary = Color(0xFFF5C04A), accent = Color(0xFFFF8A3D), heroStart = Color(0xFFF5C04A),
-            background = Color(0xFF0B0D12), surface = Color(0xFF12151C), card = Color(0xFF1A1E27),
-            outline = Color(0xFF2A303B), onBg = Color(0xFFF3F4F6), muted = Color(0xFF9AA3AF)),
-        SaleTheme("amoled", "AMOLED Black", "Pure black • battery saver", true,
-            primary = Color(0xFF60A5FA), accent = Color(0xFFA78BFA), heroStart = Color(0xFF111111),
-            background = Color(0xFF000000), surface = Color(0xFF000000), card = Color(0xFF0E0E0E),
-            outline = Color(0xFF222222), onBg = Color(0xFFFFFFFF), muted = Color(0xFF8A8A8A))
+            outline = Color(0xFFE5E7EB), onBg = Color(0xFF0B0B0F), muted = Color(0xFF6B7280), premium = true)
     )
 
     fun byId(id: String): SaleTheme = all.firstOrNull { it.id == id } ?: all.first()

@@ -198,7 +198,7 @@ class Repository(
                 val up = newPrice > old
                 alerts++
                 emit(AlertEntity(productId = s.productId, sourceId = s.id, kind = if (up) AlertKind.PRICE_UP else AlertKind.PRICE_DOWN,
-                    title = "${product.sku}: price ${if (up) "barh gayi ⬆" else "kam ho gayi ⬇"}",
+                    title = "${product.sku}: price ${if (up) "barh gayi " else "kam ho gayi "}",
                     message = "${s.site}: ${Money.format(old)} → ${Money.format(newPrice)} (${product.title.take(50)})",
                     oldPrice = old, newPrice = newPrice), notify)
             }
@@ -218,7 +218,7 @@ class Repository(
         if (profit >= settings.current.minProfit) return 0
         val rec = PricingEngine.calculate(input).recommended
         emit(AlertEntity(productId = productId, kind = AlertKind.LOSS,
-            title = "${p.sku}: price update karein ⚠",
+            title = "${p.sku}: price update karein ",
             message = "Cost ab ${Money.format(cost)} hai. Aap ki price ${Money.format(myPrice)} par profit ${Money.format(profit)}. Suggested: ${Money.format(rec.price)}",
             oldPrice = myPrice, newPrice = rec.price), notify)
         return 1
@@ -341,7 +341,7 @@ class Repository(
         val due = db.leads().dueFollowUps(System.currentTimeMillis())
         for (l in due) {
             if (notify) runCatching { leadNotifier(l) }
-            db.leads().update(l.copy(followUpAt = null, notes = (l.notes + "\n⏰ Follow-up reminder bheja ${com.saleone.core.Dates.formatDateTime(System.currentTimeMillis())}").trim()))
+            db.leads().update(l.copy(followUpAt = null, notes = (l.notes + "\nFollow-up reminder bheja ${com.saleone.core.Dates.formatDateTime(System.currentTimeMillis())}").trim()))
         }
         return due.size
     }

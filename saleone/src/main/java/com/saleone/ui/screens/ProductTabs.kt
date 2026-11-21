@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -137,7 +138,7 @@ fun CompareTab(nav: NavHostController, p: ProductEntity, sources: List<SourceEnt
                     checking = false
                     ctx.toast("${r.checked} check • ${r.changed} change • ${r.errors} error")
                 }
-            }, enabled = !checking && sources.any { it.url.isNotBlank() }) { Text(if (checking) "Checking…" else "🔄 Price check") }
+            }, enabled = !checking && sources.any { it.url.isNotBlank() }) { Text(if (checking) "Checking…" else "Price check") }
         }
         if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
 
@@ -157,10 +158,9 @@ fun CompareTab(nav: NavHostController, p: ProductEntity, sources: List<SourceEnt
         SCard {
             Field(newUrl, { newUrl = it }, "Product link (optional)", keyboard = androidx.compose.ui.text.input.KeyboardType.Uri)
             Gap(6.dp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field(newSite, { newSite = it }, "Site name", Modifier.weight(1f))
-                MoneyField(newPrice, { newPrice = it }, "Price", Modifier.weight(1f))
-            }
+            com.saleone.ui.SupplierField(newSite, { newSite = it }, { pick -> if (newUrl.isBlank()) newUrl = pick.url })
+            Gap(6.dp)
+            MoneyField(newPrice, { newPrice = it }, "Price")
             Gap(6.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
@@ -349,7 +349,7 @@ fun PricingTab(p: ProductEntity, sources: List<SourceEntity>) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (result != null && input != null) {
             Text("Suggested prices", style = MaterialTheme.typography.titleMedium)
-            result.warning?.let { SCard { Text("⚠ $it", color = Negative, style = MaterialTheme.typography.bodyMedium) } }
+            result.warning?.let { SCard { Text("$it", color = Negative, style = MaterialTheme.typography.bodyMedium) } }
             result.options.forEach { o ->
                 val rec = o.key == "REC"
                 val shape = RoundedCornerShape(18.dp)
@@ -372,7 +372,7 @@ fun PricingTab(p: ProductEntity, sources: List<SourceEntity>) {
                         }
                         Button(onClick = {
                             scope.launch { app.repo.applyPrice(p.id, o.price); manual = Money.toEditText(o.price); ctx.toast("Price set: ${money(o.price)}") }
-                        }) { Text(if (p.myPrice == o.price) "✓ Set" else "Lagao") }
+                        }) { Text(if (p.myPrice == o.price) "Set" else "Lagao") }
                     }
                 }
             }
@@ -485,7 +485,7 @@ fun FbKitTab(p: ProductEntity) {
                 }
             }
         }
-        if (p.myPrice == null) SCard { Text(com.saleone.ui.tr("⚠ Set a selling price in the Pricing tab first.", "⚠ Pehle Pricing tab mein selling price lagayein."), color = Warning) }
+        if (p.myPrice == null) SCard { Text(com.saleone.ui.tr("Set a selling price in the Pricing tab first.", "Pehle Pricing tab mein selling price lagayein."), color = Warning) }
 
         FbStep(1, "Photos")
         Button(onClick = {
@@ -496,7 +496,7 @@ fun FbKitTab(p: ProductEntity) {
                 progress = null
                 ctx.toast("$n images → Pictures/SaleOne/${p.sku}")
             }
-        }, enabled = progress == null, modifier = Modifier.fillMaxWidth()) { Text("📥 Save ${p.imageList.size} photos to gallery (1080×1080)", maxLines = 1) }
+        }, enabled = progress == null, modifier = Modifier.fillMaxWidth()) { Text("Save ${p.imageList.size} photos to gallery (1080×1080)", maxLines = 1) }
         progress?.let { (a, b) -> LinearProgressIndicator(progress = { if (b == 0) 0f else a.toFloat() / b }, modifier = Modifier.fillMaxWidth()) }
         Text(com.saleone.ui.tr("Tip: put the poster / studio shot first — the first photo sells.", "Tip: poster ya studio shot pehle lagayein — pehli photo hi bechti hai."),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -506,7 +506,7 @@ fun FbKitTab(p: ProductEntity) {
             { c -> scope.launch { app.repo.saveProduct(p.copy(category = c)) } },
             display = { c -> (FbOptions.groups.firstOrNull { c in it.second }?.first?.let { "$it › " } ?: "") + c })
         if (p.category != suggested) TextButton(onClick = { scope.launch { app.repo.saveProduct(p.copy(category = suggested)) } }) {
-            Text("✨ Suggested: $suggested")
+            Text("Suggested: $suggested")
         }
 
         FbStep(3, "Condition")
@@ -553,8 +553,8 @@ fun FbKitTab(p: ProductEntity) {
             Field(fbUrl, { fbUrl = it }, "FB listing link (optional)", keyboard = androidx.compose.ui.text.input.KeyboardType.Uri)
             Gap(8.dp)
             Button(onClick = {
-                scope.launch { app.repo.setStatus(p.id, ProductStatus.LISTED, fbUrl.trim()); ctx.toast("Listed ✓") }
-            }, modifier = Modifier.fillMaxWidth()) { Text(if (p.status == ProductStatus.LISTED) "✓ Listed (update)" else com.saleone.ui.tr("Mark as listed", "Listed mark karo")) }
+                scope.launch { app.repo.setStatus(p.id, ProductStatus.LISTED, fbUrl.trim()); ctx.toast("Listed ") }
+            }, modifier = Modifier.fillMaxWidth()) { Text(if (p.status == ProductStatus.LISTED) "Listed (update)" else com.saleone.ui.tr("Mark as listed", "Listed mark karo")) }
             if (p.fbUrl.isNotBlank()) TextButton(onClick = { ctx.openExternal(p.fbUrl) }) { Text("Open my listing ↗") }
         }
         Gap(20.dp)
@@ -631,10 +631,10 @@ fun ImagesTab(nav: NavHostController, p: ProductEntity) {
             OutlinedButton(contentPadding = PaddingValues(horizontal = 8.dp), onClick = {
                 val q = listOf(p.brand, p.model).filter { it.isNotBlank() }.joinToString(" ").ifBlank { p.title.take(60) }
                 nav.navigate(Routes.browser("https://www.google.com/search?tbm=isch&q=" + URLEncoder.encode("$q official product image", "UTF-8"), "image", p.id))
-            }, modifier = Modifier.weight(1f)) { Text("🔎 Clean image", maxLines = 1) }
-            OutlinedButton(contentPadding = PaddingValues(horizontal = 8.dp), onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.weight(1f)) { Text("🖼 Gallery se", maxLines = 1) }
+            }, modifier = Modifier.weight(1f)) { Text("Clean image", maxLines = 1) }
+            OutlinedButton(contentPadding = PaddingValues(horizontal = 8.dp), onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.weight(1f)) { Text("Gallery se", maxLines = 1) }
         }
-        Text("Tip: browser mein kisi image par lamba daba kar \"Product mein add\" karein. Brand ki official site ki images aksar bina store logo ke hoti hain.",
+        Text(com.saleone.ui.tr("Tap a photo to view full size • long-press to select. Brand websites usually have clean official photos.", "Photo par tap = full size • lamba dabayein = select. Brand ki official site ki photos aksar saaf hoti hain."),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
         busy?.let { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text("  $it…") } }
         if (images.isNotEmpty()) {
@@ -642,7 +642,7 @@ fun ImagesTab(nav: NavHostController, p: ProductEntity) {
                 val ref = selected.firstOrNull() ?: images.first()
                 nav.navigate(Routes.editor(p.id, ref))
             }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (selected.isEmpty()) "✂ Edit studio — crop • AI background (main image)" else "✂ Edit studio — selected image", maxLines = 1)
+                Text(if (selected.isEmpty()) "Edit studio — crop • AI background (main image)" else "Edit studio — selected image", maxLines = 1)
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 item {
@@ -650,11 +650,11 @@ fun ImagesTab(nav: NavHostController, p: ProductEntity) {
                         process("card") { b ->
                             app.images.priceCard(b, ListingKitBuilder.title(p), p.myPrice?.let { Money.format(it) } ?: "", s.phone, s.businessName, theme.accentArgb)
                         }
-                    }, label = { Text("💳 Price card") })
+                    }, label = { Text("Price card") })
                 }
                 item {
                     AssistChip(enabled = busy == null, onClick = { process("clean") { b -> app.images.cleanBackground(b)?.let { app.images.square(it) } } },
-                        label = { Text("✨ Quick clean (plain bg)") })
+                        label = { Text("Quick clean (plain bg)") })
                 }
                 item {
                     AssistChip(enabled = busy == null, onClick = {
@@ -674,7 +674,7 @@ fun ImagesTab(nav: NavHostController, p: ProductEntity) {
                             busy = null
                             if (newRef != null) saveImages(images + newRef) else ctx.toast("Collage nahi ban saka")
                         }
-                    }, label = { Text("🧩 Collage") })
+                    }, label = { Text("Collage") })
                 }
                 item {
                     AssistChip(enabled = busy == null && s.watermark.isNotBlank(), onClick = {
@@ -696,7 +696,13 @@ fun ImagesTab(nav: NavHostController, p: ProductEntity) {
                     Box(
                         Modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Color.White)
                             .border(if (sel) 3.dp else 0.dp, if (sel) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(14.dp))
-                            .clickable { if (sel) selected.remove(img) else selected.add(img) }
+                            .combinedClickable(
+                                onClick = {
+                                    if (selected.isNotEmpty()) { if (sel) selected.remove(img) else selected.add(img) }
+                                    else { app.viewerRefs = images; app.viewerIndex = i; app.viewerPid = p.id; nav.navigate(Routes.VIEWER) }
+                                },
+                                onLongClick = { if (sel) selected.remove(img) else selected.add(img) }
+                            )
                     ) {
                         AsyncImage(model = img, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(6.dp))
                         if (i == 0) Box(Modifier.align(Alignment.BottomStart).padding(4.dp)) { Pill("Main", MaterialTheme.colorScheme.primary) }
@@ -704,7 +710,7 @@ fun ImagesTab(nav: NavHostController, p: ProductEntity) {
                 }
             }
         } else {
-            com.saleone.ui.EmptyState("🖼", "Koi image nahi", "Clean image dhoondein ya gallery se add karein.")
+            com.saleone.ui.EmptyState("", "Koi image nahi", "Clean image dhoondein ya gallery se add karein.")
         }
     }
 }

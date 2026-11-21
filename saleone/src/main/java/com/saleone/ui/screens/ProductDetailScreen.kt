@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -162,7 +163,11 @@ private fun OverviewTab(nav: NavHostController, p: ProductEntity, sources: List<
                     AsyncImage(
                         model = img, contentDescription = null, contentScale = ContentScale.Fit,
                         modifier = Modifier.size(width = 240.dp, height = 200.dp)
-                            .clip(RoundedCornerShape(18.dp)).background(Color.White).padding(8.dp)
+                            .clip(RoundedCornerShape(18.dp)).background(Color.White)
+                            .clickable {
+                                app.viewerRefs = p.imageList; app.viewerIndex = p.imageList.indexOf(img).coerceAtLeast(0); app.viewerPid = p.id
+                                nav.navigate(Routes.VIEWER)
+                            }.padding(8.dp)
                     )
                 }
             }
@@ -189,11 +194,11 @@ private fun OverviewTab(nav: NavHostController, p: ProductEntity, sources: List<
             if (next != null) {
                 Gap(10.dp)
                 Button(onClick = { go(next) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Next: ${next.emoji} ${next.title} — ${com.saleone.ui.stepHint(next)}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text("Next: ${next.title} — ${com.saleone.ui.stepHint(next)}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             } else {
                 Gap(8.dp)
-                Text("🎉 Is product ka poora cycle complete!", color = Positive, style = MaterialTheme.typography.labelLarge)
+                Text("Is product ka poora cycle complete!", color = Positive, style = MaterialTheme.typography.labelLarge)
             }
         }
         Text(p.title, style = MaterialTheme.typography.titleLarge)
@@ -213,7 +218,7 @@ private fun OverviewTab(nav: NavHostController, p: ProductEntity, sources: List<
         }
         if (profit != null && profit < s.minProfit) {
             SCard {
-                Text("⚠ Is price par profit kam hai", color = Negative, style = MaterialTheme.typography.titleSmall)
+                Text("Is price par profit kam hai", color = Negative, style = MaterialTheme.typography.titleSmall)
                 Text("Pricing tab mein nayi price dekhein.", style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = { goTab(2) }) { Text("Pricing kholo →") }
             }
@@ -226,7 +231,7 @@ private fun OverviewTab(nav: NavHostController, p: ProductEntity, sources: List<
         }
         if (p.status == ProductStatus.LISTED) {
             OutlinedButton(onClick = { scope.launch { app.repo.renewListing(p.id) } }, modifier = Modifier.fillMaxWidth()) {
-                Text("🔄 Listing renew ki (age reset)")
+                Text("Listing renew ki (age reset)")
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -152,7 +152,7 @@ fun BrowserScreen(nav: NavHostController, startUrl: String, mode: String, pid: L
                         name = host.substringBefore('.').replaceFirstChar { it.uppercase() }, homeUrl = base, saleUrl = u,
                         searchUrl = if (platform == com.saleone.data.Platform.SHOPIFY) "$base/search?q={q}" else "", platform = platform, sort = sites.size + 1
                     ))
-                    ctx.toast("🏬 Supplier saved: $host")
+                    ctx.toast("Supplier saved: $host")
                 }
             }) { Icon(Icons.Filled.Add, contentDescription = "Save supplier") }
         }
@@ -212,7 +212,7 @@ fun BrowserScreen(nav: NavHostController, startUrl: String, mode: String, pid: L
                                 nav.popBackStack()
                             }
                         }
-                    }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("➕ Is page ko source banao") }
+                    }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Is page ko source banao") }
                     "image" -> Text("Kisi bhi image par lamba dabayein → product mein add ho jayegi.",
                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(6.dp))
                     else -> {
@@ -223,17 +223,17 @@ fun BrowserScreen(nav: NavHostController, startUrl: String, mode: String, pid: L
                                 scope.launch {
                                     app.repo.saveIdea(IdeaEntity(title = e.title ?: "Idea", site = siteNameFor(url, sites), url = url,
                                         price = e.pricePaisa, imageUrl = e.images.firstOrNull().orEmpty()))
-                                    ctx.toast("Idea board mein save ⭐")
+                                    ctx.toast("Idea board mein save ")
                                 }
                             }
-                        }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("⭐ Idea") }
+                        }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Idea") }
                         Button(onClick = {
                             readPage { e ->
                                 if (e == null) { ctx.toast("Is page par product nahi mila — product page kholein"); return@readPage }
                                 app.pendingDraft = e.copy(originalUrl = webView?.url ?: currentUrl)
                                 nav.navigate(Routes.edit(draft = true))
                             }
-                        }, enabled = !busy, modifier = Modifier.weight(1.4f)) { Text("📥 Product import") }
+                        }, enabled = !busy, modifier = Modifier.weight(1.4f)) { Text("Product import") }
                     }
                 }
             }
@@ -251,7 +251,7 @@ fun BrowserScreen(nav: NavHostController, startUrl: String, mode: String, pid: L
                     if (pid > 0) scope.launch {
                         val p = app.repo.getProduct(pid) ?: return@launch
                         app.repo.saveProduct(p.copy(images = (p.imageList + img).distinct().joinToString("\n")))
-                        ctx.toast("Image add ho gayi ✓")
+                        ctx.toast("Image add ho gayi ")
                     } else {
                         val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("image", img)); ctx.toast("Copied")

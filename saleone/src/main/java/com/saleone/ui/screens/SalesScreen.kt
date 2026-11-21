@@ -52,6 +52,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.compose.material.icons.outlined.PersonSearch
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.Undo
 import com.saleone.core.Dates
 import com.saleone.core.Money
 import com.saleone.data.AppSettings
@@ -104,7 +109,7 @@ fun SalesScreen(nav: NavHostController) {
 
     Screen(
         title = tr("Sales", "Sales"),
-        subtitle = tr("Leads • Orders • Replies • Profit", "Leads • Orders • Replies • Profit"),
+        subtitle = tr("Buyers → orders → cash", "Buyers → orders → cash"),
         floating = {
             when (tab) {
                 0 -> ExtendedFloatingActionButton(onClick = { editLead = LeadEntity(name = "") }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Lead") },
@@ -117,13 +122,12 @@ fun SalesScreen(nav: NavHostController) {
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             ScrollableTabRow(selectedTabIndex = tab, edgePadding = 12.dp, containerColor = MaterialTheme.colorScheme.background) {
-                listOf("🎯 Leads", "📦 Orders", "💬 Replies", "📈 Profit").forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) }) }
+                listOf(tr("Leads", "Leads"), tr("Orders", "Orders"), tr("Quick replies", "Quick replies")).forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) }) }
             }
             when (tab) {
                 0 -> LeadsContent(nav) { editLead = it }
                 1 -> OrdersContent(nav)
-                2 -> RepliesContent()
-                else -> InsightsContent(nav)
+                else -> RepliesContent()
             }
         }
     }
@@ -151,9 +155,9 @@ private fun LeadsContent(nav: NavHostController, onEdit: (LeadEntity) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile("Open leads", "${open.size}", Modifier.weight(1f), emoji = "🎯")
-                StatTile("Follow-up due", "${open.count { (it.followUpAt ?: Long.MAX_VALUE) <= now }}", Modifier.weight(1f), emoji = "⏰", color = Warning)
-                StatTile("Conversion", "$conv%", Modifier.weight(1f), emoji = "✅", color = Positive)
+                StatTile("Open leads", "${open.size}", Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.PersonSearch)
+                StatTile("Follow-up due", "${open.count { (it.followUpAt ?: Long.MAX_VALUE) <= now }}", Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.Schedule, color = Warning)
+                StatTile("Conversion", "$conv%", Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.TaskAlt, color = Positive)
             }
         }
         item {
@@ -166,7 +170,7 @@ private fun LeadsContent(nav: NavHostController, onEdit: (LeadEntity) -> Unit) {
                 listOf("Open", "Follow-up", "Ordered", "Lost", "All").forEach { f -> FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f) }) }
             }
         }
-        if (shown.isEmpty()) item { EmptyState("🎯", tr("No leads here", "Yahan koi lead nahi"), tr("Tap + Lead when someone messages on Marketplace or WhatsApp.", "Marketplace ya WhatsApp par koi message kare to + Lead dabayein.")) }
+        if (shown.isEmpty()) item { EmptyState("", tr("No leads here", "Yahan koi lead nahi"), tr("Tap + Lead when someone messages on Marketplace or WhatsApp.", "Marketplace ya WhatsApp par koi message kare to + Lead dabayein.")) }
         items(shown, key = { it.id }) { l ->
             val overdue = l.followUpAt != null && l.followUpAt <= now && l.status in LeadStatus.open
             SCard(onClick = { onEdit(l) }, padding = 12.dp) {
@@ -180,7 +184,7 @@ private fun LeadsContent(nav: NavHostController, onEdit: (LeadEntity) -> Unit) {
                         if (l.productTitle.isNotBlank()) Text(l.productTitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val meta = listOfNotNull(
                             l.offer?.let { "Offer ${money(it)}" },
-                            l.followUpAt?.let { (if (overdue) "⏰ DUE " else "⏰ ") + Dates.format(it, "dd MMM, HH:mm") }
+                            l.followUpAt?.let { (if (overdue) "DUE " else "") + Dates.format(it, "dd MMM, HH:mm") }
                         ).joinToString(" • ")
                         if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.labelSmall, color = if (overdue) Negative else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -188,7 +192,7 @@ private fun LeadsContent(nav: NavHostController, onEdit: (LeadEntity) -> Unit) {
                 Wrap(gap = 2.dp) {
                     if (l.phone.isNotBlank()) TextButton(onClick = { ctx.openExternal("https://wa.me/" + waNumber(l.phone)) }) { Text("WhatsApp") }
                     if (l.status in LeadStatus.open) TextButton(onClick = {
-                        scope.launch { val oid = app.repo.leadToOrder(l); ctx.toast("Order created ✓"); nav.navigate(Routes.order(oid)) }
+                        scope.launch { val oid = app.repo.leadToOrder(l); ctx.toast("Order created "); nav.navigate(Routes.order(oid)) }
                     }) { Text("→ Order", fontWeight = FontWeight.Bold) }
                     if (l.status in LeadStatus.open) TextButton(onClick = {
                         scope.launch { app.repo.saveLead(l.copy(followUpAt = System.currentTimeMillis() + 24 * HOUR)); ctx.toast("Follow-up: tomorrow") }
@@ -238,7 +242,7 @@ private fun LeadEditor(nav: NavHostController, lead: LeadEntity, onClose: () -> 
     }
 
     Screen(title = if (lead.id == 0L) "New lead" else lead.name.ifBlank { "Lead" }, onBack = onClose, actions = {
-        TextButton(onClick = { scope.launch { app.repo.saveLead(build()); ctx.toast("Saved ✓"); onClose() } }) { Text("Save") }
+        TextButton(onClick = { scope.launch { app.repo.saveLead(build()); ctx.toast("Saved "); onClose() } }) { Text("Save") }
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Field(name, { name = it }, tr("Buyer name", "Buyer ka naam"))
@@ -259,12 +263,12 @@ private fun LeadEditor(nav: NavHostController, lead: LeadEntity, onClose: () -> 
                 ).forEach { (label, t) -> FilterChip(selected = follow == t, onClick = { follow = t }, label = { Text(label) }) }
                 FilterChip(selected = follow == null, onClick = { follow = null }, label = { Text("None") })
             }
-            follow?.let { Text("⏰ " + Dates.formatDateTime(it), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium) }
+            follow?.let { Text("" + Dates.formatDateTime(it), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium) }
             Field(notes, { notes = it }, "Notes", singleLine = false, minLines = 3)
-            Button(onClick = { scope.launch { app.repo.saveLead(build()); ctx.toast("Saved ✓"); onClose() } }, modifier = Modifier.fillMaxWidth()) { Text("Save lead") }
+            Button(onClick = { scope.launch { app.repo.saveLead(build()); ctx.toast("Saved "); onClose() } }, modifier = Modifier.fillMaxWidth()) { Text("Save lead") }
             if (lead.id != 0L && lead.status in LeadStatus.open) OutlinedButton(onClick = {
                 scope.launch { val l = build(); app.repo.saveLead(l); val oid = app.repo.leadToOrder(l); onClose(); nav.navigate(Routes.order(oid)) }
-            }, modifier = Modifier.fillMaxWidth()) { Text("✅ Convert to order") }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Convert to order") }
             if (lead.id != 0L) TextButton(onClick = { scope.launch { app.repo.deleteLead(lead); onClose() } }) { Text("Delete lead", color = Negative) }
             Gap(24.dp)
         }
@@ -275,27 +279,27 @@ private fun LeadEditor(nav: NavHostController, lead: LeadEntity, onClose: () -> 
 private data class Reply(val title: String, val ur: String, val en: String)
 
 private val replies = listOf(
-    Reply("✅ Available?",
-        "Jee haan, {product} available hai ✅\nPrice: {price}\nCash on Delivery — poore Pakistan mein.\nOrder ke liye apna naam, number aur poora address bhej dein.",
-        "Yes, {product} is available ✅\nPrice: {price}\nCash on Delivery all over Pakistan.\nTo order, please send your name, number and full address."),
-    Reply("💰 Price kam?",
-        "Ye pehle se sale price hai 🙂 Aap ke liye final {price} — packing free. Aaj confirm karein to jaldi dispatch.",
-        "This is already a sale price 🙂 Final for you: {price} with free packing. Confirm today for quick dispatch."),
-    Reply("🚚 Delivery & COD",
+    Reply("Available?",
+        "Jee haan, {product} available hai \nPrice: {price}\nCash on Delivery — poore Pakistan mein.\nOrder ke liye apna naam, number aur poora address bhej dein.",
+        "Yes, {product} is available \nPrice: {price}\nCash on Delivery all over Pakistan.\nTo order, please send your name, number and full address."),
+    Reply("Price kam?",
+        "Ye pehle se sale price hai Aap ke liye final {price} — packing free. Aaj confirm karein to jaldi dispatch.",
+        "This is already a sale price Final for you: {price} with free packing. Confirm today for quick dispatch."),
+    Reply("Delivery & COD",
         "{delivery}. Payment cash on delivery — parcel milne par. Delivery aam tor par 2-4 working days.",
         "{delivery}. Payment is cash on delivery — pay when you receive. Delivery usually takes 2-4 working days."),
-    Reply("📝 Order confirm",
-        "Shukriya! Aap ka order confirm ✅\n{product} — {price}\nDispatch hote hi tracking number bhej denge.",
-        "Thank you! Your order is confirmed ✅\n{product} — {price}\nWe will share the tracking number once dispatched."),
-    Reply("📦 Dispatched",
-        "Aap ka parcel dispatch ho gaya 🚚\nCourier: ____\nTracking: ____\nCOD amount: {price}",
-        "Your parcel has been dispatched 🚚\nCourier: ____\nTracking: ____\nCOD amount: {price}"),
-    Reply("⏰ Follow-up",
+    Reply("Order confirm",
+        "Shukriya! Aap ka order confirm \n{product} — {price}\nDispatch hote hi tracking number bhej denge.",
+        "Thank you! Your order is confirmed \n{product} — {price}\nWe will share the tracking number once dispatched."),
+    Reply("Dispatched",
+        "Aap ka parcel dispatch ho gaya \nCourier: ____\nTracking: ____\nCOD amount: {price}",
+        "Your parcel has been dispatched \nCourier: ____\nTracking: ____\nCOD amount: {price}"),
+    Reply("Follow-up",
         "Assalam o Alaikum! Aap ne {product} ke baare mein poocha tha. Stock limited hai — kya order confirm kar dein?",
         "Hi! You asked about {product}. Stock is limited — shall I confirm your order?"),
-    Reply("⭐ Review",
-        "Parcel mil gaya? Umeed hai pasand aaya 😊 Apna feedback zaroor dein — aur dosto ko bhi batayein!",
-        "Did you receive your parcel? Hope you love it 😊 Please share your feedback — and tell your friends!")
+    Reply("Review",
+        "Parcel mil gaya? Umeed hai pasand aaya Apna feedback zaroor dein — aur dosto ko bhi batayein!",
+        "Did you receive your parcel? Hope you love it Please share your feedback — and tell your friends!")
 )
 
 @Composable
@@ -341,7 +345,14 @@ private fun RepliesContent() {
 
 // ======================================================================= Profit insights
 @Composable
-private fun InsightsContent(nav: NavHostController) {
+fun ProfitScreen(nav: NavHostController) {
+    Screen(title = tr("Profit", "Profit"), subtitle = tr("Goal, trend and best sellers", "Target, trend aur best sellers")) { pad ->
+        Box(Modifier.fillMaxSize().padding(pad)) { InsightsContent(nav) }
+    }
+}
+
+@Composable
+fun InsightsContent(nav: NavHostController) {
     val app = LocalApp.current
     val s by app.settings.state.collectAsState()
     val orders by app.repo.orders().collectAsState(initial = emptyList())
@@ -372,16 +383,16 @@ private fun InsightsContent(nav: NavHostController) {
                 LinearProgressIndicator(progress = { (month.toFloat() / target).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
                     color = on, trackColor = on.copy(alpha = 0.25f))
                 Gap(8.dp)
-                Text(if (month >= target) tr("🎉 Target achieved!", "🎉 Target poora!") else
+                Text(if (month >= target) tr("Target achieved!", "Target poora!") else
                     tr("Need ${money(perDay)}/day for $daysLeft days", "$daysLeft din mein roz ${money(perDay)} chahiye"),
                     color = on.copy(alpha = 0.9f), style = MaterialTheme.typography.labelMedium)
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile("Avg order", money(aov), Modifier.weight(1f), emoji = "🧾")
-                StatTile("Return rate", "$returnRate%", Modifier.weight(1f), emoji = "↩", color = if (returnRate > 10) Negative else Positive)
-                StatTile("Leads", "${leads.size}", Modifier.weight(1f), emoji = "🎯")
+                StatTile("Avg order", money(aov), Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.ReceiptLong)
+                StatTile("Return rate", "$returnRate%", Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.Undo, color = if (returnRate > 10) Negative else Positive)
+                StatTile("Leads", "${leads.size}", Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.PersonSearch)
             }
         }
         item {
@@ -403,7 +414,7 @@ private fun InsightsContent(nav: NavHostController) {
         }
         item {
             SCard {
-                Text(tr("💡 Profit tips", "💡 Profit tips"), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Profit tips", "Profit tips"), style = MaterialTheme.typography.titleSmall)
                 listOf(
                     tr("Repeat what wins: list more variants of your top product.", "Jo bik raha hai wahi aur lagayein: top product ke variants list karein."),
                     tr("Renew listings older than ${s.staleDays} days — fresh listings get more views.", "${s.staleDays} din purani listings renew karein — nayi listing ko zyada views milte hain."),

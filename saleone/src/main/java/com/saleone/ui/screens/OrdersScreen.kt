@@ -41,6 +41,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.TrendingUp
 import com.saleone.core.Dates
 import com.saleone.core.Money
 import com.saleone.data.CodStatus
@@ -91,9 +94,9 @@ fun OrdersContent(nav: NavHostController) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile("Open", "${orders.count { Insights.isOpen(it) }}", Modifier.weight(1f), emoji = "📦")
-                StatTile("COD pending", money(Insights.codPending(orders)), Modifier.weight(1f), emoji = "💵", color = Warning)
-                StatTile("This month", money(Insights.monthProfit(orders)), Modifier.weight(1f), emoji = "📈", color = Positive)
+                StatTile("Open", "${orders.count { Insights.isOpen(it) }}", Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.Inventory2)
+                StatTile("COD pending", money(Insights.codPending(orders)), Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.Payments, color = Warning)
+                StatTile("This month", money(Insights.monthProfit(orders)), Modifier.weight(1f), icon = androidx.compose.material.icons.Icons.Outlined.TrendingUp, color = Positive)
             }
         }
         item {
@@ -101,7 +104,7 @@ fun OrdersContent(nav: NavHostController) {
                 items(orderFilters) { f -> FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f) }) }
             }
         }
-        if (shown.isEmpty()) item { EmptyState("📦", "No orders", com.saleone.ui.tr("When a customer orders, tap + to add it.", "Customer ka order aaye to + dabayein.")) }
+        if (shown.isEmpty()) item { EmptyState("", "No orders", com.saleone.ui.tr("When a customer orders, tap + to add it.", "Customer ka order aaye to + dabayein.")) }
         items(shown, key = { it.id }) { o -> OrderCard(o) { nav.navigate(Routes.order(o.id)) } }
     }
 }
@@ -223,7 +226,7 @@ fun OrderEditScreen(nav: NavHostController, orderId: Long, productId: Long) {
                     codReceived = parseMoney(codReceived), returnLoss = parseMoney(returnLoss) ?: 0, notes = notes
                 )
             )
-            ctx.toast("Order save ✓")
+            ctx.toast("Order save ")
             nav.popBackStack()
         }
     }

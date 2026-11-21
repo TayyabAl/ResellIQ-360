@@ -60,6 +60,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavHostController
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.PersonSearch
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Storefront
 import com.saleone.BuildConfig
 import com.saleone.core.Money
 import com.saleone.domain.FlowStep
@@ -82,7 +92,7 @@ import com.saleone.ui.theme.Themes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val BrandGradient = listOf(Color(0xFF0A1A4F), Color(0xFF1D4ED8), Color(0xFF38BDF8))
+private val BrandGradient = listOf(Color(0xFF0A2C9E), Color(0xFF1146E0), Color(0xFF3D7BFF))
 
 // ======================================================================= Splash
 @Composable
@@ -213,13 +223,13 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                     FlowStep.values().forEach { st -> StepRow(st) }
                 }
                 1 -> {
-                    StepHeader("🏪", com.saleone.ui.tr("Your business", "Aap ka business"), com.saleone.ui.tr("Used in listings, posters, catalogue and replies.", "Ye listing, poster, catalogue aur replies mein aayega."))
+                    StepHeader(androidx.compose.material.icons.Icons.Outlined.Storefront, com.saleone.ui.tr("Your business", "Aap ka business"), com.saleone.ui.tr("Used in listings, posters, catalogue and replies.", "Ye listing, poster, catalogue aur replies mein aayega."))
                     Field(biz, { biz = it }, "Business / page name", placeholder = "e.g. Tayyab Deals")
                     Field(phone, { phone = it }, "WhatsApp number", keyboard = androidx.compose.ui.text.input.KeyboardType.Phone, placeholder = "03xx xxxxxxx")
                     Field(city, { city = it }, "City (Marketplace location)")
                 }
                 2 -> {
-                    StepHeader("💰", "Pricing basics", com.saleone.ui.tr("Every product's COD price is calculated from these. Change anytime in Settings.", "In se har product ki COD price calculate hogi. Baad mein Settings se badal sakte hain."))
+                    StepHeader(androidx.compose.material.icons.Icons.Outlined.Payments, "Pricing basics", com.saleone.ui.tr("Every product's COD price is calculated from these. Change anytime in Settings.", "In se har product ki COD price calculate hogi. Baad mein Settings se badal sakte hain."))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         MoneyField(delivery, { delivery = it }, "Delivery cost (Rs)", Modifier.weight(1f))
                         MoneyField(cod, { cod = it }, "COD fee %", Modifier.weight(1f))
@@ -236,7 +246,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                     }
                 }
                 else -> {
-                    StepHeader("🎨", com.saleone.ui.tr("Choose your look", "Apna look chunein"), com.saleone.ui.tr("Blue & white is the default. Try the premium themes too.", "Blue & white default hai. Premium themes bhi try karein."))
+                    StepHeader(androidx.compose.material.icons.Icons.Outlined.Palette, com.saleone.ui.tr("Choose your look", "Apna look chunein"), com.saleone.ui.tr("Blue & white is the default. Try the premium themes too.", "Blue & white default hai. Premium themes bhi try karein."))
                     ThemePicker(settings.theme) { id -> app.settings.update { it.copy(theme = id) } }
                 }
             }
@@ -245,17 +255,18 @@ fun OnboardingScreen(onFinish: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (step > 0) OutlinedButton(onClick = { step-- }, modifier = Modifier.weight(1f).height(52.dp)) { Text("Back") }
             Button(onClick = { if (step < total - 1) step++ else finish() }, modifier = Modifier.weight(if (step > 0) 1.6f else 1f).height(52.dp)) {
-                Text(if (step < total - 1) "Next →" else com.saleone.ui.tr("Get started 🚀", "Shuru karein 🚀"), style = MaterialTheme.typography.titleSmall)
+                Text(if (step < total - 1) "Next →" else com.saleone.ui.tr("Get started ", "Shuru karein "), style = MaterialTheme.typography.titleSmall)
             }
         }
     }
 }
 
 @Composable
-private fun StepHeader(emoji: String, title: String, sub: String) {
+private fun StepHeader(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String) {
     Column(Modifier.padding(top = 6.dp, bottom = 4.dp)) {
         Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-            Text(emoji, fontSize = 26.sp)
+
+            androidx.compose.material3.Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
         }
         Spacer(Modifier.height(12.dp))
         Text(title, style = MaterialTheme.typography.headlineMedium)
@@ -272,7 +283,7 @@ private fun StepRow(st: FlowStep) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("${st.emoji}  ${st.title}", style = MaterialTheme.typography.titleSmall)
+                Text(st.title, style = MaterialTheme.typography.titleSmall)
                 Text(com.saleone.ui.stepHint(st), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -304,7 +315,7 @@ fun ThemePicker(selected: String, onPick: (String) -> Unit) {
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(t.name, color = t.onBg, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                        Text(if (sel) "✓ Active" else t.tagline, color = if (sel) t.primary else t.muted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        Text(if (sel) "Active" else t.tagline, color = if (sel) t.primary else t.muted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -314,60 +325,60 @@ fun ThemePicker(selected: String, onPick: (String) -> Unit) {
 }
 
 // ======================================================================= Help & Guide
-private data class Guide(val emoji: String, val en: String, val ur: String, val steps: List<Pair<String, String>>)
+private data class Guide(val icon: androidx.compose.ui.graphics.vector.ImageVector, val en: String, val ur: String, val steps: List<Pair<String, String>>)
 
 private val guides = listOf(
-    Guide("🔎", "Step 1 — Source: add a product", "Step 1 — Source: product add karna", listOf(
+    Guide(androidx.compose.material.icons.Icons.Outlined.Search, "Step 1 — Source: add a product", "Step 1 — Source: product add karna", listOf(
         "Home → \"Link se\", or in Chrome / Daraz app tap Share → Sale One." to "Home → \"Link se\", ya Chrome / Daraz app mein Share → Sale One.",
         "Paste the link and tap \"Details lao\" — title, price and images fill in automatically." to "Link paste karke \"Details lao\" — title, price, images khud aa jayengi.",
-        "For Daraz-type sites open the in-app browser and tap \"📥 Product import\" on the product page." to "Daraz jaisi sites ke liye browser kholein aur product page par \"📥 Product import\" dabayein.",
+        "For Daraz-type sites open the in-app browser and tap \"Product import\" on the product page." to "Daraz jaisi sites ke liye browser kholein aur product page par \"Product import\" dabayein.",
         "Every product gets a SKU (SO-0001) — prices are tracked with it." to "Har product ko SKU milta hai (SO-0001) — isi se price track hoti hai.",
         "Add more suppliers in the Compare tab — the cheapest is highlighted." to "Compare tab mein mazeed suppliers add karein — sab se sasta highlight hoga."
     )),
-    Guide("💰", "Step 2 — Price with COD profit", "Step 2 — COD profit ke sath price", listOf(
+    Guide(androidx.compose.material.icons.Icons.Outlined.Payments, "Step 2 — Price with COD profit", "Step 2 — COD profit ke sath price", listOf(
         "Pricing tab adds cost, delivery, packing, COD fee and return risk." to "Pricing tab cost, delivery, packing, COD fee aur return risk jorta hai.",
         "You get 3 prices: Competitive (fast sale), Recommended (best), Premium (more margin)." to "3 prices milti hain: Competitive (jaldi sale), Recommended (best), Premium (zyada margin).",
         "Enter the FB market price in Compare — Competitive will undercut it." to "Compare mein FB market price likhein — Competitive us se thora kam hogi.",
         "Tap \"Lagao\" — loss alerts now watch this price." to "\"Lagao\" dabayein — loss alerts isi price ko dekhenge."
     )),
-    Guide("🖼", "Step 3 — Images that sell", "Step 3 — Bechne wali images", listOf(
-        "Images tab → ✂ Edit studio." to "Images tab → ✂ Edit studio.",
+    Guide(androidx.compose.material.icons.Icons.Outlined.Image, "Step 3 — Images that sell", "Step 3 — Bechne wali images", listOf(
+        "Images tab → Edit studio." to "Images tab → Edit studio.",
         "Crop: drag corners or edges, choose 1:1 / 4:5 / 16:9, or Auto-trim." to "Crop: kone ya kinare kheenchein, 1:1 / 4:5 / 16:9 chunein, ya Auto-trim.",
         "AI Background: cut the product out and place it in Red Studio, Royal Blue, Black Gold… with floor reflection." to "AI Background: product alag karke Red Studio, Royal Blue, Black Gold… scene mein, floor reflection ke sath.",
         "Sale Poster: your business name, badge and your own WAS / NOW price." to "Sale Poster: aap ka naam, badge aur aap ki apni WAS / NOW price.",
         "Everything is saved in More → Gallery and your phone gallery." to "Sab kuch More → Gallery aur phone gallery mein save hota hai."
     )),
-    Guide("📣", "Step 4 — List on Marketplace", "Step 4 — Marketplace par listing", listOf(
+    Guide(androidx.compose.material.icons.Icons.Outlined.Campaign, "Step 4 — List on Marketplace", "Step 4 — Marketplace par listing", listOf(
         "FB Kit follows the exact FB form order: Photos → Category → Condition → Brand → Title → Price → Location → Description." to "FB Kit bilkul FB form ki tarteeb mein hai: Photos → Category → Condition → Brand → Title → Price → Location → Description.",
         "Save photos to gallery, tap \"Open FB\", paste each field." to "Photos gallery mein save karein, \"Open FB\" dabayein, har field paste karein.",
         "Choose \"List as In Stock\" for items you can re-order." to "Jo item dobara mangwa sakte hain us ke liye \"List as In Stock\".",
         "Come back and tap \"Mark as listed\" — listing age is tracked." to "Wapas aa kar \"Mark as listed\" — listing ki age track hogi."
     )),
-    Guide("🎯", "Step 5 — Sell: leads → orders", "Step 5 — Sell: leads → orders", listOf(
+    Guide(androidx.compose.material.icons.Icons.Outlined.PersonSearch, "Step 5 — Sell: leads → orders", "Step 5 — Sell: leads → orders", listOf(
         "Sales → Leads: add every buyer who messages you." to "Sales → Leads: har message karne wala buyer add karein.",
         "Use Replies for instant answers (Roman Urdu / English), copy or send on WhatsApp." to "Replies se foran jawab (Roman Urdu / English), copy ya WhatsApp par bhejein.",
         "Set a follow-up — the app reminds you so no buyer is forgotten." to "Follow-up set karein — app yaad dilayegi, koi buyer nahi bhoolega.",
         "Tap \"→ Order\" to convert a lead; price and cost fill in automatically." to "\"→ Order\" se lead order ban jati hai; price aur cost khud aa jati hai."
     )),
-    Guide("💵", "Step 6 — COD & profit", "Step 6 — COD aur profit", listOf(
+    Guide(androidx.compose.material.icons.Icons.Outlined.AccountBalanceWallet, "Step 6 — COD & profit", "Step 6 — COD aur profit", listOf(
         "Dispatched → Delivered; mark COD \"Received\" when the courier pays you." to "Dispatched → Delivered; courier paisa de to COD \"Mil gaya\".",
         "Sales → Profit shows your monthly goal, weekly chart and top products." to "Sales → Profit mein mahana target, weekly chart aur top products.",
         "Returns: enter the total loss — profit stays honest." to "Return par total nuksan likhein — profit sahi rahega."
     )),
-    Guide("🔔", "Price alerts (Redmi / MIUI)", "Price alerts (Redmi / MIUI)", listOf(
+    Guide(androidx.compose.material.icons.Icons.Outlined.NotificationsActive, "Price alerts (Redmi / MIUI)", "Price alerts (Redmi / MIUI)", listOf(
         "Prices of linked sources are checked every 3/6/12/24 hours." to "Link wale sources ki price har 3/6/12/24 ghante check hoti hai.",
         "You get alerts for price up/down, out of stock, loss risk and old listings." to "Price upar/neeche, stock khatam, loss risk aur purani listing par alert.",
         "On Redmi: Settings → Price watch → Battery = No restrictions, Autostart = ON." to "Redmi par: Settings → Price watch → Battery = No restrictions, Autostart = ON."
     )),
-    Guide("🏬", "Supplier database", "Supplier database", listOf(
+    Guide(androidx.compose.material.icons.Icons.Outlined.Storefront, "Supplier database", "Supplier database", listOf(
         "More → Supplier database: save every website / wholesaler with URL, phone, city, notes, rating." to "More → Supplier database: har website / wholesaler URL, phone, city, notes, rating ke sath.",
         "\"Auto-detect\" finds Shopify stores — they get exact price alerts and the Deal Scanner." to "\"Auto-detect\" Shopify stores pehchanta hai — exact price alerts aur Deal Scanner.",
         "In the browser tap ＋ to save the current website as a supplier." to "Browser mein ＋ daba kar current website supplier ban jati hai."
     )),
-    Guide("🔥", "Trend Radar & deals", "Trend Radar aur deals", listOf(
+    Guide(androidx.compose.material.icons.Icons.Outlined.LocalFireDepartment, "Trend Radar & deals", "Trend Radar aur deals", listOf(
         "Deal Scanner lists the biggest discounts of a store." to "Deal Scanner store ke sab se bare discounts dikhata hai.",
         "Daraz keyword search shows \"sold\" counts — what is really selling." to "Daraz keyword search \"sold\" count dikhata hai — kya waqai bik raha hai.",
-        "Save ⭐ ideas — the Idea board scores them." to "⭐ Ideas save karein — Idea board score deta hai."
+        "Save ideas — the Idea board scores them." to "Ideas save karein — Idea board score deta hai."
     ))
 )
 
@@ -395,7 +406,7 @@ fun HelpScreen(nav: NavHostController) {
                 item(key = "g$i") {
                     SCard(onClick = { open = if (open == i) -1 else i }, padding = 14.dp) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(g.emoji, fontSize = 22.sp)
+                            androidx.compose.material3.Icon(g.icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(if (mode == "UR") g.ur else g.en, style = MaterialTheme.typography.titleSmall)
@@ -466,15 +477,15 @@ fun AboutScreen(nav: NavHostController) {
             SCard {
                 Text("Sale One mein", style = MaterialTheme.typography.titleSmall)
                 listOf(
-                    "🔎 Kisi bhi website se product import + SKU",
-                    "📊 Multi-site price comparison & history",
-                    "💰 COD pricing engine (break-even, 3 strategies)",
-                    "🔔 Automatic price-change & loss alerts",
-                    "🖼 Image studio: crop, AI background remover",
-                    "📣 FB Marketplace listing kit",
-                    "🔥 Deal scanner & trend radar",
-                    "📒 Customer catalogue PDF",
-                    "📦 Orders, courier & COD tracking"
+                    "Kisi bhi website se product import + SKU",
+                    "Multi-site price comparison & history",
+                    "COD pricing engine (break-even, 3 strategies)",
+                    "Automatic price-change & loss alerts",
+                    "Image studio: crop, AI background remover",
+                    "FB Marketplace listing kit",
+                    "Deal scanner & trend radar",
+                    "Customer catalogue PDF",
+                    "Orders, courier & COD tracking"
                 ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
             }
             SCard {

@@ -6,13 +6,13 @@ import com.saleone.data.OrderStatus
 import com.saleone.data.ProductStatus
 
 /** The Sale One business framework: every product moves through these 6 steps. */
-enum class FlowStep(val no: Int, val title: String, val hint: String, val hintEn: String, val emoji: String) {
-    SOURCE(1, "Source", "Product dhoondo, source link + cost add karo", "Find a product, add source link + cost", "🔎"),
-    PRICE(2, "Price", "COD profit ke sath selling price lagao", "Set a COD price with profit", "💰"),
-    MEDIA(3, "Images", "Clean images: crop, background, poster", "Clean images: crop, background, poster", "🖼"),
-    LIST(4, "List", "FB Kit copy karke Marketplace par lagao", "Copy the FB Kit and post on Marketplace", "📣"),
-    SELL(5, "Sell", "Leads ko order mein badlo, dispatch karo", "Turn leads into orders, dispatch", "📦"),
-    CASH(6, "COD", "Courier se paisa wasool, profit lock", "Collect COD, lock in profit", "💵");
+enum class FlowStep(val no: Int, val title: String, val hint: String, val hintEn: String) {
+    SOURCE(1, "Source", "Product dhoondo, source link + cost add karo", "Find a product, add source link + cost"),
+    PRICE(2, "Price", "COD profit ke sath selling price lagao", "Set a COD price with profit"),
+    MEDIA(3, "Images", "Clean images: crop, background, poster", "Clean images: crop, background, poster"),
+    LIST(4, "List", "FB Kit copy karke Marketplace par lagao", "Copy the FB Kit and post on Marketplace"),
+    SELL(5, "Sell", "Leads ko order mein badlo, dispatch karo", "Turn leads into orders, dispatch"),
+    CASH(6, "COD", "Courier se paisa wasool, profit lock", "Collect COD, lock in profit");
 }
 
 data class FlowState(val done: Set<FlowStep>) {

@@ -94,6 +94,7 @@ fun ProductsScreen(nav: NavHostController) {
     Screen(
         title = "Products",
         subtitle = "${rows.size} products",
+        onBack = { nav.popBackStack() },
         actions = {
             Box {
                 androidx.compose.material3.TextButton(onClick = { sortMenu = true }) { Text(sort) }
@@ -112,10 +113,10 @@ fun ProductsScreen(nav: NavHostController) {
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )
                 DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
-                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("🔗 Paste a link", "🔗 Link paste karo")) }, onClick = { addMenu = false; nav.navigate(Routes.edit()) })
-                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("🌐 Import from browser", "🌐 Browser se import")) }, onClick = { addMenu = false; nav.navigate(Routes.browser("https://www.google.com")) })
-                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("🔥 From Deals / Radar", "🔥 Deals / Radar se")) }, onClick = { addMenu = false; nav.navigate(Routes.RADAR) })
-                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("✍ Manual entry", "✍ Manual entry")) }, onClick = { addMenu = false; nav.navigate(Routes.edit(url = "manual")) })
+                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("Paste a link", "Link paste karo")) }, onClick = { addMenu = false; nav.navigate(Routes.wizard()) })
+                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("Import from browser", "Browser se import")) }, onClick = { addMenu = false; nav.navigate(Routes.browser("https://www.google.com")) })
+                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("From Deals / Radar", "Deals / Radar se")) }, onClick = { addMenu = false; nav.navigate(Routes.RADAR) })
+                    DropdownMenuItem(text = { Text(com.saleone.ui.tr("Manual entry", "Manual entry")) }, onClick = { addMenu = false; nav.navigate(Routes.edit(url = "manual")) })
                 }
             }
         }
@@ -132,7 +133,7 @@ fun ProductsScreen(nav: NavHostController) {
                 items(filters) { f -> FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f) }) }
             }
             if (shown.isEmpty()) {
-                EmptyState("🛍", if (rows.isEmpty()) com.saleone.ui.tr("Add your first product", "Pehla product add karein") else com.saleone.ui.tr("Nothing found", "Kuch nahi mila"),
+                EmptyState("", if (rows.isEmpty()) com.saleone.ui.tr("Add your first product", "Pehla product add karein") else com.saleone.ui.tr("Nothing found", "Kuch nahi mila"),
                     if (rows.isEmpty()) com.saleone.ui.tr("Paste any product link, or open a product in the browser and tap Import.", "Kisi bhi website ka product link paste karein, ya browser mein product khol kar Import dabayein.")
                     else com.saleone.ui.tr("Try another filter or search.", "Filter ya search badal kar dekhein."))
             } else {

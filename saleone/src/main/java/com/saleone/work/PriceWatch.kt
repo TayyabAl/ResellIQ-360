@@ -82,7 +82,7 @@ object LeadNotifier {
         val text = "${l.name} — ${l.productTitle.ifBlank { "lead" }}. Abhi message karein, sale close karein!"
         val n = NotificationCompat.Builder(context, Notifier.CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_tag)
-            .setContentTitle("⏰ Follow-up: ${l.name}")
+            .setContentTitle("Follow-up: ${l.name}")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

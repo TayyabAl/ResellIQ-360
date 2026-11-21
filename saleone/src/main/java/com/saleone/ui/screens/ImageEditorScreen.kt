@@ -223,7 +223,7 @@ fun ImageEditorScreen(nav: NavHostController, pid: Long, ref: String) {
                 app.repo.saveProduct(p.copy(images = list.distinct().joinToString("\n")))
             }
             busy = null
-            ctx.toast(tr0(lang, "Saved to product + phone gallery ✓", "Product aur gallery mein save ✓"))
+            ctx.toast(tr0(lang, "Saved to product + phone gallery ", "Product aur gallery mein save "))
             nav.popBackStack()
         }
     }
@@ -235,7 +235,7 @@ fun ImageEditorScreen(nav: NavHostController, pid: Long, ref: String) {
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding()) {
             ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp, containerColor = MaterialTheme.colorScheme.background) {
-                listOf("✂ Crop", "✨ AI Background", "🏷 Sale Poster", "⟳ Adjust").forEachIndexed { i, t ->
+                listOf("Crop", "AI Background", "Sale Poster", "Adjust").forEachIndexed { i, t ->
                     Tab(selected = tab == i, onClick = {
                         tab = i
                         if (i == 0) resetRectFor(aspect)
@@ -286,13 +286,13 @@ fun ImageEditorScreen(nav: NavHostController, pid: Long, ref: String) {
                             OutlinedButton(onClick = {
                                 val b = work ?: return@OutlinedButton
                                 val t = app.scenes.trim(b)
-                                if (t === b) ctx.toast(tr0(lang, "No empty border found", "Khali kinara nahi mila")) else { pushWork(t); ctx.toast("Auto-trim ✓") }
-                            }, modifier = Modifier.weight(1f)) { Text("✨ Auto-trim") }
+                                if (t === b) ctx.toast(tr0(lang, "No empty border found", "Khali kinara nahi mila")) else { pushWork(t); ctx.toast("Auto-trim ") }
+                            }, modifier = Modifier.weight(1f)) { Text("Auto-trim") }
                             Button(onClick = {
                                 val b = work ?: return@Button
                                 pushWork(app.images.crop(b, rect.l, rect.t, rect.r, rect.b))
-                                ctx.toast("Crop ✓")
-                            }, enabled = work != null && busy == null, modifier = Modifier.weight(1f)) { Text("✂ Apply crop") }
+                                ctx.toast("Crop ")
+                            }, enabled = work != null && busy == null, modifier = Modifier.weight(1f)) { Text("Apply crop") }
                         }
                         Text(tr("Drag corners or edges to resize • drag inside to move", "Kone ya kinare kheench kar size badlein • andar se kheench kar move karein"),
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -316,7 +316,7 @@ fun ImageEditorScreen(nav: NavHostController, pid: Long, ref: String) {
                                         }
                                     }
                                 }
-                            }, enabled = work != null && busy == null, modifier = Modifier.fillMaxWidth()) { Text("✨ Remove background (AI)") }
+                            }, enabled = work != null && busy == null, modifier = Modifier.fillMaxWidth()) { Text("Remove background (AI)") }
                         } else {
                             Text(tr("Choose a scene", "Scene chunein"), style = MaterialTheme.typography.labelLarge)
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
@@ -386,21 +386,21 @@ fun ImageEditorScreen(nav: NavHostController, pid: Long, ref: String) {
                             Switch(checked = reflection, onCheckedChange = { reflection = it })
                         }
                         Button(onClick = { if (pNow.isBlank()) ctx.toast("NOW price?") else renderPoster() }, enabled = busy == null && work != null, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (result == null) "🏷 Create poster" else "🔄 Update poster", fontWeight = FontWeight.Bold)
+                            Text(if (result == null) "Create poster" else "Update poster", fontWeight = FontWeight.Bold)
                         }
                     }
                     else -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { work?.let { pushWork(app.images.rotate(it, -90f)) } }, modifier = Modifier.weight(1f)) { Text("⟲ Left") }
-                            OutlinedButton(onClick = { work?.let { pushWork(app.images.rotate(it, 90f)) } }, modifier = Modifier.weight(1f)) { Text("⟳ Right") }
-                            OutlinedButton(onClick = { work?.let { pushWork(app.images.flip(it)) } }, modifier = Modifier.weight(1f)) { Text("⇋ Flip") }
+                            OutlinedButton(onClick = { work?.let { pushWork(app.images.rotate(it, 90f)) } }, modifier = Modifier.weight(1f)) { Text("Right") }
+                            OutlinedButton(onClick = { work?.let { pushWork(app.images.flip(it)) } }, modifier = Modifier.weight(1f)) { Text("Flip") }
                         }
-                        OutlinedButton(onClick = { work?.let { pushWork(app.images.square(it)) } }, modifier = Modifier.fillMaxWidth()) { Text("⬜ Square 1080 (white frame)") }
+                        OutlinedButton(onClick = { work?.let { pushWork(app.images.square(it)) } }, modifier = Modifier.fillMaxWidth()) { Text("Square 1080 (white frame)") }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                     OutlinedButton(onClick = { save(replace = false) }, enabled = busy == null && work != null, modifier = Modifier.weight(1f)) { Text(tr("+ Add as new", "+ Nayi image")) }
-                    Button(onClick = { save(replace = true) }, enabled = busy == null && work != null, modifier = Modifier.weight(1f)) { Text("✓ Replace") }
+                    Button(onClick = { save(replace = true) }, enabled = busy == null && work != null, modifier = Modifier.weight(1f)) { Text("Replace") }
                 }
             }
         }

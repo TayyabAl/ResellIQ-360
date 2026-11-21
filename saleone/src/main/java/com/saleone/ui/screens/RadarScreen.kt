@@ -74,13 +74,13 @@ fun RadarScreen(nav: NavHostController) {
     var keyword by rememberSaveable { mutableStateOf("") }
     val enc = { s: String -> URLEncoder.encode(s.trim(), "UTF-8") }
 
-    Screen(title = "Trend Radar", subtitle = "Sale, deals aur trending products", actions = {
+    Screen(title = "Deals & trends", subtitle = "Sale, deals and trending products", onBack = { nav.popBackStack() }, actions = {
         TextButton(onClick = { nav.navigate(Routes.SITES) }) { Text("Sites") }
     }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 SCard {
-                    Text("🔥 Deal Scanner", style = MaterialTheme.typography.titleMedium)
+                    Text("Deal Scanner", style = MaterialTheme.typography.titleMedium)
                     Text("Shopify stores (Japan Electronics, Bismillah…) ke saare products scan karke sab se zyada discount wale dikhata hai. Daraz par keyword se best-selling deals.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Gap(8.dp)
@@ -98,7 +98,7 @@ fun RadarScreen(nav: NavHostController) {
             }
             item {
                 SCard {
-                    Text("🔎 Har jagah dekho", style = MaterialTheme.typography.titleMedium)
+                    Text("Har jagah dekho", style = MaterialTheme.typography.titleMedium)
                     Text("Keyword likh kar har site / FB Marketplace par ek tap mein search karein — kya bik raha hai aur kis rate par.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Gap(8.dp)
@@ -132,12 +132,12 @@ fun RadarScreen(nav: NavHostController) {
                     }
                 }
             }
-            item { SectionTitle("⭐ Idea board (${ideas.size})") }
+            item { SectionTitle("Idea board (${ideas.size})") }
             if (ideas.isEmpty()) {
                 item {
                     SCard {
                         Text("Koi idea nahi.", style = MaterialTheme.typography.bodyMedium)
-                        Text("Browser mein kisi product par \"⭐ Idea\" dabayein ya Deal Scanner se save karein. Score: discount + kitna bika + kitni sites par hai.",
+                        Text("Browser mein kisi product par \"Idea\" dabayein ya Deal Scanner se save karein. Score: discount + kitna bika + kitni sites par hai.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -179,7 +179,7 @@ private fun IdeaCard(i: IdeaEntity, score: Int, onOpen: () -> Unit, onStar: () -
                 Text(i.site, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("🔥 $score", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                Text("$score", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     color = if (score >= 50) Negative else if (score >= 25) Warning else MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = onStar) { Text(if (i.starred) "★" else "☆") }
             }
@@ -261,7 +261,7 @@ fun DealsScreen(nav: NavHostController, siteId: Long, query: String) {
             items(shown.distinctBy { it.url }.take(300), key = { it.url }) { d ->
                 DealCard(d,
                     onOpen = { nav.navigate(Routes.browser(d.url)) },
-                    onIdea = { scope.launch { app.repo.saveIdea(d); ctx.toast("Idea save ⭐") } },
+                    onIdea = { scope.launch { app.repo.saveIdea(d); ctx.toast("Idea save ") } },
                     onProduct = {
                         app.pendingDraft = ExtractedProduct(title = d.title, brand = d.brand.ifBlank { null }, pricePaisa = d.price,
                             images = listOfNotNull(d.imageUrl.ifBlank { null }), sourceWebsite = d.site, originalUrl = d.url)
@@ -296,8 +296,8 @@ private fun DealCard(d: Deal, onOpen: () -> Unit, onIdea: () -> Unit, onProduct:
             }
         }
         Row {
-            TextButton(onClick = onIdea) { Text("⭐ Idea") }
-            TextButton(onClick = onProduct) { Text("📥 Product banao") }
+            TextButton(onClick = onIdea) { Text("Idea") }
+            TextButton(onClick = onProduct) { Text("Product banao") }
         }
     }
 }

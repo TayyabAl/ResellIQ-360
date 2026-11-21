@@ -105,7 +105,7 @@ fun GalleryScreen(nav: NavHostController) {
                 items(galleryFilters) { f -> FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f) }) }
             }
             if (shown.isEmpty()) {
-                EmptyState("🖼", tr("No images yet", "Abhi koi image nahi"),
+                EmptyState("", tr("No images yet", "Abhi koi image nahi"),
                     tr("Posters, studio shots and price cards you create will appear here.", "Jo posters, studio shots aur price cards banayenge wo yahan nazar aayenge."))
             } else {
                 Text(tr("Tap = preview • long-press = select", "Tap = dekhein • lamba dabayein = select"),
@@ -120,7 +120,14 @@ fun GalleryScreen(nav: NavHostController) {
                             Modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Color.White)
                                 .border(if (sel) 3.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
                                 .combinedClickable(
-                                    onClick = { if (selected.isNotEmpty()) { if (sel) selected.remove(f) else selected.add(f) } else preview = f },
+                                    onClick = {
+                                        if (selected.isNotEmpty()) { if (sel) selected.remove(f) else selected.add(f) }
+                                        else {
+                                            app.viewerRefs = shown.map { android.net.Uri.fromFile(it).toString() }
+                                            app.viewerIndex = shown.indexOf(f).coerceAtLeast(0); app.viewerPid = 0
+                                            nav.navigate(com.saleone.ui.Routes.VIEWER)
+                                        }
+                                    },
                                     onLongClick = { if (sel) selected.remove(f) else selected.add(f) }
                                 )
                         ) {
@@ -128,7 +135,7 @@ fun GalleryScreen(nav: NavHostController) {
                             if (sel) Box(
                                 Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
                                 contentAlignment = Alignment.Center
-                            ) { Text("✓", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall) }
+                            ) { Text("", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall) }
                         }
                     }
                 }
@@ -151,7 +158,7 @@ fun GalleryScreen(nav: NavHostController) {
             confirmButton = {
                 Row {
                     TextButton(onClick = { ctx.startActivity(app.images.shareIntent(listOf(f), "image/*")); preview = null }) { Text("Share") }
-                    TextButton(onClick = { scope.launch { withContext(Dispatchers.IO) { app.images.toGallery(f) }; ctx.toast("Saved to phone gallery ✓") }; preview = null }) { Text("Save") }
+                    TextButton(onClick = { scope.launch { withContext(Dispatchers.IO) { app.images.toGallery(f) }; ctx.toast("Saved to phone gallery ") }; preview = null }) { Text("Save") }
                 }
             },
             dismissButton = { TextButton(onClick = { preview = null }) { Text("Close") } }

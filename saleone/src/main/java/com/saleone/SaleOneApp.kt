@@ -25,6 +25,11 @@ class SaleOneApp : Application() {
     /** Hand-off between the browser / deal list and the "new product" review screen. */
     @Volatile var pendingDraft: ExtractedProduct? = null
 
+    /** Images to show in the full-screen viewer (product images when pid > 0, gallery files otherwise). */
+    @Volatile var viewerRefs: List<String> = emptyList()
+    @Volatile var viewerIndex: Int = 0
+    @Volatile var viewerPid: Long = 0
+
     /** Which Sales sub-tab to open next (e.g. Leads from a follow-up notification). */
     @Volatile var pendingSalesTab: Int? = null
 

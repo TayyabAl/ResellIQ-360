@@ -25,6 +25,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddBox
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -87,54 +99,64 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // ------------------------------------------------------------------ More
+private data class ToolItem(val icon: androidx.compose.ui.graphics.vector.ImageVector, val label: String, val route: String)
+
 @Composable
 fun MoreScreen(nav: NavHostController) {
     val app = LocalApp.current
     val unread by app.repo.unreadAlerts().collectAsState(initial = 0)
+    val sections = listOf(
+        com.saleone.ui.tr("Create & images", "Create & images") to listOf(
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.AddBox, com.saleone.ui.tr("New listing", "Nayi listing"), Routes.wizard()),
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.PhotoLibrary, "Gallery", Routes.GALLERY),
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.Public, "Browser", Routes.browser("https://www.google.com"))
+        ),
+        com.saleone.ui.tr("Source & trends", "Source & trends") to listOf(
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.Storefront, com.saleone.ui.tr("Suppliers", "Suppliers"), Routes.SITES),
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.LocalOffer, com.saleone.ui.tr("Deals & trends", "Deals & trends"), Routes.RADAR),
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.Inventory2, com.saleone.ui.tr("All products", "Saare products"), Routes.PRODUCTS)
+        ),
+        com.saleone.ui.tr("Sell more", "Zyada bechein") to listOf(
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.MenuBook, "Catalogue", Routes.CATALOGUE),
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.NotificationsNone, "Alerts" + if (unread > 0) " ($unread)" else "", Routes.ALERTS),
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.Insights, "Profit", Routes.PROFIT)
+        ),
+        "App" to listOf(
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.Settings, com.saleone.ui.tr("Settings", "Settings"), Routes.SETTINGS),
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.HelpOutline, "Help & Guide", Routes.HELP),
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.Info, "About", Routes.ABOUT)
+        )
+    )
     Screen(title = "More") { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             com.saleone.ui.GradientCard(padding = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     com.saleone.ui.BrandLogo(52.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        com.saleone.ui.Wordmark(androidx.compose.ui.graphics.Color.White, size = 22.sp)
+                        com.saleone.ui.Wordmark(androidx.compose.ui.graphics.Color.White, size = 22.sp, accent = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f))
                         Text("Tayyab Business Intelligence", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
                     }
-                    TextButton(onClick = { nav.navigate(Routes.ABOUT) }) { Text("About", color = androidx.compose.ui.graphics.Color.White) }
                 }
             }
-            SectionTitle("Tools")
-            MoreRow("🔔", "Price alerts", if (unread > 0) "$unread new" else com.saleone.ui.tr("Price up/down, loss risk, old listings", "Price upar/neeche, loss risk, purani listings")) { nav.navigate(Routes.ALERTS) }
-            MoreRow("📒", "Customer catalogue", com.saleone.ui.tr("PDF & image cards — only your price", "PDF & image cards — sirf aap ki price")) { nav.navigate(Routes.CATALOGUE) }
-            MoreRow("🏬", com.saleone.ui.tr("Supplier database", "Supplier database"), com.saleone.ui.tr("Websites, wholesalers, contacts, notes", "Websites, wholesalers, contacts, notes")) { nav.navigate(Routes.SITES) }
-            MoreRow("🖼", "Gallery", com.saleone.ui.tr("Posters, studio shots, cards — share in one tap", "Posters, studio shots, cards — ek tap mein share")) { nav.navigate(Routes.GALLERY) }
-            MoreRow("🔎", "Browser", com.saleone.ui.tr("Import a product from any website", "Kisi bhi site se product import")) { nav.navigate(Routes.browser("https://www.google.com")) }
-            SectionTitle("App")
-            MoreRow("🎨", "Themes & settings", "Blue/white, premium themes, pricing defaults") { nav.navigate(Routes.SETTINGS) }
-            MoreRow("📘", "Help & Guide", "English • Roman Urdu — step by step") { nav.navigate(Routes.HELP) }
-            MoreRow("ℹ", "About", "Tayyab Business Intelligence") { nav.navigate(Routes.ABOUT) }
-            Gap(12.dp)
+            sections.forEach { (title, items) ->
+                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items.forEach { t ->
+                        SCard(Modifier.weight(1f), onClick = { nav.navigate(t.route) }, padding = 12.dp) {
+                            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+                                androidx.compose.material3.Icon(t.icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Text(t.label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+            Gap(8.dp)
             Text("Sale One v${BuildConfig.VERSION_NAME} • Prepared by Tayyab Shoukat", style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Gap(20.dp)
-        }
-    }
-}
-
-@Composable
-private fun MoreRow(emoji: String, title: String, sub: String, onClick: () -> Unit) {
-    SCard(onClick = onClick, padding = 14.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-                Text(emoji, style = MaterialTheme.typography.titleLarge)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -155,7 +177,7 @@ fun AlertsScreen(nav: NavHostController) {
         }
     }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (alerts.isEmpty()) item { EmptyState("🔔", "Koi alert nahi", "Sources par price change, loss risk ya purani listing hone par yahan alert aayega.") }
+            if (alerts.isEmpty()) item { EmptyState("", "Koi alert nahi", "Sources par price change, loss risk ya purani listing hone par yahan alert aayega.") }
             items(alerts, key = { it.id }) { a ->
                 AlertRow(a) { scope.launch { app.repo.markAlertRead(a.id) }; nav.navigate(Routes.product(a.productId)) }
             }
@@ -206,22 +228,22 @@ fun SettingsScreen(nav: NavHostController) {
             )
         }
         if (app.settings.current.watchHours != oldHours) PriceWatchWorker.schedule(ctx, app.settings.current.watchHours, replace = true)
-        ctx.toast("Settings save ✓")
+        ctx.toast("Settings save ")
     }
 
     Screen(title = "Settings", onBack = { nav.popBackStack() }, actions = { TextButton(onClick = { save() }) { Text("Save") } }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionTitle("🌐 Language / Zaban")
+            SectionTitle("Language / Zaban")
             com.saleone.ui.Wrap(gap = 8.dp) {
                 FilterChip(selected = s.uiLanguage == "EN", onClick = { app.settings.update { it.copy(uiLanguage = "EN") } }, label = { Text("English") })
                 FilterChip(selected = s.uiLanguage == "UR", onClick = { app.settings.update { it.copy(uiLanguage = "UR") } }, label = { Text("Roman Urdu") })
             }
-            SectionTitle("🎯 " + com.saleone.ui.tr("Monthly profit goal", "Mahana profit target"))
+            SectionTitle("" + com.saleone.ui.tr("Monthly profit goal", "Mahana profit target"))
             MoneyField(target, { target = it }, "Rs / month")
-            SectionTitle("🎨 Theme")
+            SectionTitle("Theme")
             ThemePicker(s.theme) { id -> app.settings.update { it.copy(theme = id) } }
 
-            SectionTitle("🏪 Business")
+            SectionTitle("Business")
             Field(biz, { biz = it }, "Business / page name")
             Field(phone, { phone = it }, "WhatsApp / phone", keyboard = androidx.compose.ui.text.input.KeyboardType.Phone)
             Field(city, { city = it }, "City (Marketplace location)")
@@ -233,7 +255,7 @@ fun SettingsScreen(nav: NavHostController) {
                 FilterChip(selected = s.listingLanguage == "EN", onClick = { app.settings.update { it.copy(listingLanguage = "EN") } }, label = { Text("English") })
             }
 
-            SectionTitle("💰 Pricing defaults")
+            SectionTitle("Pricing defaults")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MoneyField(delivery, { delivery = it }, "Delivery cost", Modifier.weight(1f))
                 MoneyField(packaging, { packaging = it }, "Packing", Modifier.weight(1f))
@@ -252,7 +274,7 @@ fun SettingsScreen(nav: NavHostController) {
                 Switch(checked = s.end99, onCheckedChange = { v -> app.settings.update { it.copy(end99 = v) } })
             }
 
-            SectionTitle("🔔 Price watch")
+            SectionTitle("Price watch")
             Text("Kitni der baad sources check hon:", style = MaterialTheme.typography.bodySmall)
             com.saleone.ui.Wrap(gap = 8.dp) {
                 listOf(3, 6, 12, 24).forEach { h ->
@@ -287,7 +309,7 @@ fun SettingsScreen(nav: NavHostController) {
                 }
             }
 
-            SectionTitle("📒 Catalogue")
+            SectionTitle("Catalogue")
             Field(catTitle, { catTitle = it }, "Catalogue title")
             Field(catFooter, { catFooter = it }, "Footer line")
 
@@ -371,8 +393,8 @@ fun CatalogueScreen(nav: NavHostController) {
             }
             item { Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { buildPdf() }, enabled = progress == null, modifier = Modifier.weight(1f)) { Text("📄 PDF (${selected.size})") }
-                    OutlinedButton(onClick = { buildCards() }, enabled = progress == null, modifier = Modifier.weight(1f)) { Text("🖼 Image cards") }
+                    Button(onClick = { buildPdf() }, enabled = progress == null, modifier = Modifier.weight(1f)) { Text("PDF (${selected.size})") }
+                    OutlinedButton(onClick = { buildCards() }, enabled = progress == null, modifier = Modifier.weight(1f)) { Text("Image cards") }
                 }
                 progress?.let { (a, b) -> LinearProgressIndicator(progress = { if (b == 0) 0f else a.toFloat() / b }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) }
             } }
@@ -384,7 +406,7 @@ fun CatalogueScreen(nav: NavHostController) {
                     TextButton(onClick = { selected.clear() }) { Text("None") }
                 }
             } }
-            if (candidates.isEmpty()) item { EmptyState("📒", "Koi product nahi", "Catalogue ke liye products par selling price lagayein.") }
+            if (candidates.isEmpty()) item { EmptyState("", "Koi product nahi", "Catalogue ke liye products par selling price lagayein.") }
             items(candidates, key = { it.id }) { p ->
                 val sel = p.id in selected
                 SCard(onClick = { if (sel) selected.remove(p.id) else selected.add(p.id) }, padding = 8.dp) {

@@ -100,31 +100,31 @@ object ListingKitBuilder {
         val cond = if (p.condition == "New") (if (language == "UR") "Brand new, box packed" else "Brand new, box packed") else p.condition
         return buildString {
             if (language == "UR") {
-                appendLine("✅ ${title(p)}")
-                appendLine("💰 Price: $price")
-                appendLine("📦 Condition: $cond")
-                if (p.model.isNotBlank()) appendLine("🔖 Model: ${p.model}")
-                if (specs.isNotEmpty()) { appendLine(); appendLine("⭐ Features:"); specs.forEach { appendLine("• ${it.first}: ${it.second}") } }
-                if (warranty != null) appendLine("🛡 Warranty: $warranty")
+                appendLine(title(p))
+                appendLine("Price: $price")
+                appendLine("Condition: $cond")
+                if (p.model.isNotBlank()) appendLine("Model: ${p.model}")
+                if (specs.isNotEmpty()) { appendLine(); appendLine("Features:"); specs.forEach { appendLine("• ${it.first}: ${it.second}") } }
+                if (warranty != null) appendLine("Warranty: $warranty")
                 appendLine()
-                appendLine("🚚 ${s.deliveryText}")
-                appendLine("💵 Cash on Delivery available")
-                if (s.city.isNotBlank()) appendLine("📍 ${s.city}")
-                if (s.phone.isNotBlank()) appendLine("📞 Order ke liye message / WhatsApp: ${s.phone}")
-                else appendLine("📩 Order ke liye inbox karein")
+                appendLine("Delivery: ${s.deliveryText}")
+                appendLine("Cash on Delivery available")
+                if (s.city.isNotBlank()) appendLine("Location: ${s.city}")
+                if (s.phone.isNotBlank()) appendLine("Order ke liye message / WhatsApp: ${s.phone}")
+                else appendLine("Order ke liye inbox karein")
             } else {
-                appendLine("✅ ${title(p)}")
-                appendLine("💰 Price: $price")
-                appendLine("📦 Condition: $cond")
-                if (p.model.isNotBlank()) appendLine("🔖 Model: ${p.model}")
-                if (specs.isNotEmpty()) { appendLine(); appendLine("⭐ Key features:"); specs.forEach { appendLine("• ${it.first}: ${it.second}") } }
-                if (warranty != null) appendLine("🛡 Warranty: $warranty")
+                appendLine(title(p))
+                appendLine("Price: $price")
+                appendLine("Condition: $cond")
+                if (p.model.isNotBlank()) appendLine("Model: ${p.model}")
+                if (specs.isNotEmpty()) { appendLine(); appendLine("Key features:"); specs.forEach { appendLine("• ${it.first}: ${it.second}") } }
+                if (warranty != null) appendLine("Warranty: $warranty")
                 appendLine()
-                appendLine("🚚 ${s.deliveryText}")
-                appendLine("💵 Cash on Delivery available")
-                if (s.city.isNotBlank()) appendLine("📍 ${s.city}")
-                if (s.phone.isNotBlank()) appendLine("📞 Message / WhatsApp to order: ${s.phone}")
-                else appendLine("📩 Send a message to order")
+                appendLine("Delivery: ${s.deliveryText}")
+                appendLine("Cash on Delivery available")
+                if (s.city.isNotBlank()) appendLine("Location: ${s.city}")
+                if (s.phone.isNotBlank()) appendLine("Message / WhatsApp to order: ${s.phone}")
+                else appendLine("Send a message to order")
             }
             if (p.description.isNotBlank() && specs.isEmpty()) { appendLine(); append(p.description.take(600)) }
         }.trim()

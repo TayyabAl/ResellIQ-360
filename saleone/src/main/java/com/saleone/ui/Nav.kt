@@ -4,11 +4,10 @@ import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -45,7 +44,6 @@ import com.saleone.ui.screens.SplashOverlay
 import com.saleone.ui.screens.BrowserScreen
 import com.saleone.ui.screens.CatalogueScreen
 import com.saleone.ui.screens.DealsScreen
-import com.saleone.ui.screens.HomeScreen
 import com.saleone.ui.screens.MoreScreen
 import com.saleone.ui.screens.OrderEditScreen
 import com.saleone.ui.screens.ProductEditScreen
@@ -67,6 +65,11 @@ object Routes {
     const val CATALOGUE = "catalogue"
     const val HELP = "help"
     const val GALLERY = "gallery"
+    const val PROFIT = "profit"
+    const val VIEWER = "viewer"
+
+    /** New listing (pid = 0) or continue a draft. */
+    fun wizard(pid: Long = 0) = "wizard/$pid"
     const val ABOUT = "about"
     const val ONBOARD = "onboard"
 
@@ -85,11 +88,11 @@ object Routes {
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab(Routes.HOME, "Home", Icons.Filled.Home),
-    Tab(Routes.PRODUCTS, "Products", Icons.AutoMirrored.Filled.List),
-    Tab(Routes.RADAR, "Radar", Icons.Filled.Star),
-    Tab(Routes.ORDERS, "Sales", Icons.Filled.ShoppingCart),
-    Tab(Routes.MORE, "More", Icons.Filled.Settings)
+    Tab(Routes.HOME, "Listings", Icons.Outlined.Storefront),
+    Tab(Routes.ORDERS, "Sales", Icons.Outlined.ShoppingBag),
+    Tab(Routes.PROFIT, "Profit", Icons.Outlined.Insights),
+    Tab(Routes.MORE, "More", Icons.Outlined.GridView)
+)
 )
 
 @Composable
@@ -154,7 +157,12 @@ fun AppRoot(sharedText: String?, openProduct: Long?, openSales: Boolean = false,
             ) {
                 ImageEditorScreen(nav, it.arguments?.getLong("pid") ?: 0L, it.arguments?.getString("img").orEmpty())
             }
-            composable(Routes.HOME) { HomeScreen(nav) }
+            composable(Routes.HOME) { com.saleone.ui.screens.ListingsScreen(nav) }
+            composable(Routes.PROFIT) { com.saleone.ui.screens.ProfitScreen(nav) }
+            composable(Routes.VIEWER) { com.saleone.ui.screens.ImageViewerScreen(nav) }
+            composable("wizard/{pid}", arguments = listOf(navArgument("pid") { type = NavType.LongType })) {
+                com.saleone.ui.screens.ListingWizardScreen(nav, it.arguments?.getLong("pid") ?: 0L)
+            }
             composable(Routes.PRODUCTS) { ProductsScreen(nav) }
             composable(Routes.RADAR) { RadarScreen(nav) }
             composable(Routes.ORDERS) { com.saleone.ui.screens.SalesScreen(nav) }
