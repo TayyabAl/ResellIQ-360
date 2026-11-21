@@ -84,6 +84,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase, p
             val files = File(tmpDir, "files")
             if (files.exists()) files.copyRecursively(storage.root, overwrite = true)
             tmpDir.deleteRecursively()
+            Unit
         }
     }
 }
