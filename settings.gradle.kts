@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "ResellIQ360"
 include(":app")
+include(":saleone")

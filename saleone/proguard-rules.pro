@@ -1,0 +1,8 @@
+-dontwarn com.google.re2j.**
+-dontwarn org.jspecify.annotations.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+-keep class com.saleone.data.** { *; }
+-keep class * extends androidx.work.ListenableWorker { <init>(...); }
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }

@@ -1,0 +1,168 @@
+package com.saleone.ui
+
+import android.net.Uri
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.saleone.ui.screens.AlertsScreen
+import com.saleone.ui.screens.BrowserScreen
+import com.saleone.ui.screens.CatalogueScreen
+import com.saleone.ui.screens.DealsScreen
+import com.saleone.ui.screens.HomeScreen
+import com.saleone.ui.screens.MoreScreen
+import com.saleone.ui.screens.OrderEditScreen
+import com.saleone.ui.screens.OrdersScreen
+import com.saleone.ui.screens.ProductEditScreen
+import com.saleone.ui.screens.ProductDetailScreen
+import com.saleone.ui.screens.ProductsScreen
+import com.saleone.ui.screens.RadarScreen
+import com.saleone.ui.screens.SettingsScreen
+import com.saleone.ui.screens.SitesScreen
+
+object Routes {
+    const val HOME = "home"
+    const val PRODUCTS = "products"
+    const val RADAR = "radar"
+    const val ORDERS = "orders"
+    const val MORE = "more"
+    const val ALERTS = "alerts"
+    const val SETTINGS = "settings"
+    const val SITES = "sites"
+    const val CATALOGUE = "catalogue"
+
+    fun product(id: Long) = "product/$id"
+    /** id = 0 → new product; url → fetch it; draft = 1 → use app.pendingDraft */
+    fun edit(id: Long = 0, url: String = "", draft: Boolean = false) = "edit/$id?url=${Uri.encode(url)}&draft=${if (draft) 1 else 0}"
+    /** mode: "import" (default), "image" (pick images for product pid) */
+    fun browser(url: String, mode: String = "import", pid: Long = 0) = "browser?url=${Uri.encode(url)}&mode=$mode&pid=$pid"
+    fun order(id: Long = 0, pid: Long = 0) = "order/$id?pid=$pid"
+    fun deals(siteId: Long, q: String = "") = "deals/$siteId?q=${Uri.encode(q)}"
+}
+
+private data class Tab(val route: String, val label: String, val icon: ImageVector)
+
+private val tabs = listOf(
+    Tab(Routes.HOME, "Home", Icons.Filled.Home),
+    Tab(Routes.PRODUCTS, "Products", Icons.Filled.List),
+    Tab(Routes.RADAR, "Radar", Icons.Filled.Star),
+    Tab(Routes.ORDERS, "Orders", Icons.Filled.ShoppingCart),
+    Tab(Routes.MORE, "More", Icons.Filled.Settings)
+)
+
+@Composable
+fun AppRoot(sharedText: String?, openProduct: Long?, onConsumed: () -> Unit) {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val current = entry?.destination?.route
+
+    LaunchedEffect(sharedText) {
+        val url = com.saleone.core.UrlValidator.extractFirstUrl(sharedText)
+        if (url != null) { nav.navigate(Routes.edit(url = url)); onConsumed() }
+        else if (sharedText != null) onConsumed()
+    }
+    LaunchedEffect(openProduct) {
+        if (openProduct != null && openProduct > 0) { nav.navigate(Routes.product(openProduct)); onConsumed() }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (tabs.any { it.route == current }) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
+                    tabs.forEach { t ->
+                        NavigationBarItem(
+                            selected = current == t.route,
+                            onClick = { nav.switchTab(t.route) },
+                            icon = { Icon(t.icon, contentDescription = t.label) },
+                            label = { Text(t.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                indicatorColor = MaterialTheme.colorScheme.primary
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    ) { pad ->
+        NavHost(nav, startDestination = Routes.HOME, modifier = Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
+            composable(Routes.HOME) { HomeScreen(nav) }
+            composable(Routes.PRODUCTS) { ProductsScreen(nav) }
+            composable(Routes.RADAR) { RadarScreen(nav) }
+            composable(Routes.ORDERS) { OrdersScreen(nav) }
+            composable(Routes.MORE) { MoreScreen(nav) }
+            composable(Routes.ALERTS) { AlertsScreen(nav) }
+            composable(Routes.SETTINGS) { SettingsScreen(nav) }
+            composable(Routes.SITES) { SitesScreen(nav) }
+            composable(Routes.CATALOGUE) { CatalogueScreen(nav) }
+            composable("product/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                ProductDetailScreen(nav, it.arguments?.getLong("id") ?: 0L)
+            }
+            composable(
+                "edit/{id}?url={url}&draft={draft}",
+                arguments = listOf(
+                    navArgument("id") { type = NavType.LongType },
+                    navArgument("url") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("draft") { type = NavType.IntType; defaultValue = 0 }
+                )
+            ) {
+                ProductEditScreen(nav, it.arguments?.getLong("id") ?: 0L, it.arguments?.getString("url").orEmpty(), (it.arguments?.getInt("draft") ?: 0) == 1)
+            }
+            composable(
+                "browser?url={url}&mode={mode}&pid={pid}",
+                arguments = listOf(
+                    navArgument("url") { type = NavType.StringType; defaultValue = "https://www.google.com" },
+                    navArgument("mode") { type = NavType.StringType; defaultValue = "import" },
+                    navArgument("pid") { type = NavType.LongType; defaultValue = 0L }
+                )
+            ) {
+                BrowserScreen(nav, it.arguments?.getString("url").orEmpty(), it.arguments?.getString("mode") ?: "import", it.arguments?.getLong("pid") ?: 0L)
+            }
+            composable(
+                "order/{id}?pid={pid}",
+                arguments = listOf(navArgument("id") { type = NavType.LongType }, navArgument("pid") { type = NavType.LongType; defaultValue = 0L })
+            ) {
+                OrderEditScreen(nav, it.arguments?.getLong("id") ?: 0L, it.arguments?.getLong("pid") ?: 0L)
+            }
+            composable(
+                "deals/{siteId}?q={q}",
+                arguments = listOf(navArgument("siteId") { type = NavType.LongType }, navArgument("q") { type = NavType.StringType; defaultValue = "" })
+            ) {
+                DealsScreen(nav, it.arguments?.getLong("siteId") ?: 0L, it.arguments?.getString("q").orEmpty())
+            }
+        }
+    }
+}
+
+fun NavHostController.switchTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}

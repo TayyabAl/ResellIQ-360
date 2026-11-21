@@ -1,0 +1,317 @@
+package com.saleone.data
+
+import androidx.room.withTransaction
+import com.saleone.core.Codes
+import com.saleone.core.Money
+import com.saleone.core.Similarity
+import com.saleone.core.UrlValidator
+import com.saleone.core.net.Deal
+import com.saleone.core.net.PriceChecker
+import com.saleone.domain.PricingEngine
+import com.saleone.domain.PricingInput
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import kotlin.math.abs
+
+/** Everything needed to create a product from a link, the browser, a deal or manual entry. */
+data class ProductDraft(
+    val title: String = "",
+    val brand: String = "",
+    val model: String = "",
+    val category: String = "Electronics & computers",
+    val condition: String = "New",
+    val description: String = "",
+    val specs: List<Pair<String, String>> = emptyList(),
+    val images: List<String> = emptyList(),
+    val sourceSite: String = "",
+    val sourceUrl: String = "",
+    val sourcePrice: Long? = null,
+    val sourceOldPrice: Long? = null,
+    val myPrice: Long? = null,
+    val notes: String = ""
+)
+
+data class CheckSummary(val checked: Int, val changed: Int, val errors: Int, val alerts: Int)
+
+class Repository(val db: SaleDb, val settings: SettingsStore, private val notifier: (AlertEntity) -> Unit) {
+
+    // ---------- Flows ----------
+    fun productRows(): Flow<List<ProductRow>> = db.products().observeRows()
+    fun product(id: Long): Flow<ProductEntity?> = db.products().observe(id)
+    fun sources(productId: Long): Flow<List<SourceEntity>> = db.sources().observeFor(productId)
+    fun history(productId: Long): Flow<List<PriceHistoryEntity>> = db.history().observeFor(productId)
+    fun alerts(): Flow<List<AlertEntity>> = db.alerts().observeAll()
+    fun productAlerts(productId: Long): Flow<List<AlertEntity>> = db.alerts().observeFor(productId)
+    fun unreadAlerts(): Flow<Int> = db.alerts().unreadCount()
+    fun ideas(): Flow<List<IdeaEntity>> = db.ideas().observeAll()
+    fun sites(): Flow<List<SiteEntity>> = db.sites().observeAll()
+    fun orders(): Flow<List<OrderEntity>> = db.orders().observeAll()
+    fun productOrders(productId: Long): Flow<List<OrderEntity>> = db.orders().observeFor(productId)
+
+    // ---------- Products ----------
+    suspend fun createProduct(d: ProductDraft): Long = db.withTransaction {
+        val now = System.currentTimeMillis()
+        val sku = Codes.sku(settings.nextSeq("sku_seq"))
+        val id = db.products().insert(
+            ProductEntity(
+                sku = sku,
+                title = d.title.ifBlank { "Untitled product" }.trim(),
+                brand = d.brand.trim(),
+                model = d.model.trim(),
+                category = d.category,
+                condition = d.condition,
+                description = d.description.trim(),
+                specs = d.specs.joinToString("\n") { "${it.first}: ${it.second}" },
+                images = d.images.distinct().joinToString("\n"),
+                myPrice = d.myPrice,
+                costBasis = if (d.myPrice != null) d.sourcePrice else null,
+                notes = d.notes,
+                createdAt = now,
+                updatedAt = now
+            )
+        )
+        if (d.sourceUrl.isNotBlank() || d.sourcePrice != null) {
+            val sid = db.sources().insert(
+                SourceEntity(
+                    productId = id,
+                    site = d.sourceSite.ifBlank { UrlValidator.host(d.sourceUrl).ifBlank { "Source" } },
+                    url = d.sourceUrl,
+                    price = d.sourcePrice,
+                    oldPrice = d.sourceOldPrice,
+                    lastChecked = if (d.sourcePrice != null) now else null
+                )
+            )
+            if (d.sourcePrice != null) db.history().insert(PriceHistoryEntity(productId = id, sourceId = sid, price = d.sourcePrice, at = now))
+        }
+        id
+    }
+
+    suspend fun getProduct(id: Long) = db.products().get(id)
+
+    suspend fun saveProduct(p: ProductEntity) = db.products().update(p.copy(updatedAt = System.currentTimeMillis()))
+
+    suspend fun deleteProduct(p: ProductEntity) = db.products().delete(p)
+
+    suspend fun duplicateProduct(p: ProductEntity): Long {
+        val src = db.sources().forProduct(p.id).firstOrNull()
+        return createProduct(
+            ProductDraft(
+                title = p.title + " (copy)", brand = p.brand, model = p.model, category = p.category, condition = p.condition,
+                description = p.description, specs = p.specList, images = p.imageList,
+                sourceSite = src?.site.orEmpty(), sourceUrl = src?.url.orEmpty(), sourcePrice = src?.price, myPrice = p.myPrice
+            )
+        )
+    }
+
+    suspend fun applyPrice(productId: Long, price: Long) {
+        val p = db.products().get(productId) ?: return
+        val cost = bestCost(productId)
+        saveProduct(p.copy(myPrice = price, costBasis = cost))
+    }
+
+    suspend fun setStatus(productId: Long, status: String, fbUrl: String? = null) {
+        val p = db.products().get(productId) ?: return
+        val listedAt = when {
+            status == ProductStatus.LISTED && p.status != ProductStatus.LISTED -> System.currentTimeMillis()
+            status == ProductStatus.LISTED -> p.listedAt ?: System.currentTimeMillis()
+            else -> p.listedAt
+        }
+        saveProduct(p.copy(status = status, listedAt = listedAt, fbUrl = fbUrl ?: p.fbUrl, lastStaleAlertAt = if (status == ProductStatus.LISTED && p.status != ProductStatus.LISTED) null else p.lastStaleAlertAt))
+    }
+
+    /** "Renew" a listing after re-posting on Marketplace: resets its age. */
+    suspend fun renewListing(productId: Long) {
+        val p = db.products().get(productId) ?: return
+        saveProduct(p.copy(status = ProductStatus.LISTED, listedAt = System.currentTimeMillis(), lastStaleAlertAt = null))
+    }
+
+    suspend fun bestCost(productId: Long): Long? =
+        db.sources().forProduct(productId).filter { it.available && it.price != null }.minOfOrNull { it.price!! }
+
+    fun pricingInput(cost: Long, s: AppSettings = settings.current, market: Long? = null): PricingInput = PricingInput(
+        cost = cost, delivery = s.deliveryCost, packaging = s.packaging, codFeeBp = s.codFeeBp,
+        returnRiskBp = s.returnRiskBp, targetMarginBp = s.targetMarginBp, minProfit = s.minProfit,
+        roundStep = s.roundStep, end99 = s.end99, marketPrice = market
+    )
+
+    // ---------- Sources & price watch ----------
+    suspend fun addSource(productId: Long, site: String, url: String, price: Long?, oldPrice: Long? = null): Long {
+        val now = System.currentTimeMillis()
+        val sid = db.sources().insert(
+            SourceEntity(productId = productId, site = site.ifBlank { UrlValidator.host(url).ifBlank { "Source" } }, url = url.trim(),
+                price = price, oldPrice = oldPrice, lastChecked = if (price != null) now else null)
+        )
+        if (price != null) db.history().insert(PriceHistoryEntity(productId = productId, sourceId = sid, price = price, at = now))
+        return sid
+    }
+
+    suspend fun updateSource(s: SourceEntity) {
+        val old = db.sources().get(s.id)
+        db.sources().update(s)
+        if (s.price != null && old?.price != s.price) {
+            db.history().insert(PriceHistoryEntity(productId = s.productId, sourceId = s.id, price = s.price))
+        }
+    }
+
+    suspend fun deleteSource(s: SourceEntity) = db.sources().delete(s)
+
+    /** Checks one source online and records changes/alerts. Returns true if the price changed. */
+    suspend fun refreshSource(s: SourceEntity, notify: Boolean = true): Pair<Boolean, Int> = withContext(Dispatchers.IO) {
+        if (s.url.isBlank()) return@withContext false to 0
+        val r = PriceChecker.check(s.url)
+        val now = System.currentTimeMillis()
+        var alerts = 0
+        val product = db.products().get(s.productId) ?: return@withContext false to 0
+        val newPrice = r.price
+        if (newPrice == null) {
+            val nowUnavailable = r.available == false
+            db.sources().update(s.copy(lastChecked = now, lastError = r.error ?: "", available = if (nowUnavailable) false else s.available))
+            if (nowUnavailable && s.available) {
+                alerts++
+                emit(AlertEntity(productId = s.productId, sourceId = s.id, kind = AlertKind.UNAVAILABLE,
+                    title = "${product.sku}: stock khatam", message = "${s.site} par \"${product.title.take(60)}\" ab available nahi."), notify)
+            }
+            return@withContext false to alerts
+        }
+        val old = s.price
+        val changed = old != null && old != newPrice
+        val available = r.available ?: true
+        db.sources().update(
+            s.copy(price = newPrice, oldPrice = r.oldPrice, available = available, lastChecked = now,
+                lastChanged = if (changed) now else s.lastChanged, lastError = "")
+        )
+        if (old == null || changed) db.history().insert(PriceHistoryEntity(productId = s.productId, sourceId = s.id, price = newPrice, at = now))
+        if (!available && s.available) {
+            alerts++
+            emit(AlertEntity(productId = s.productId, sourceId = s.id, kind = AlertKind.UNAVAILABLE,
+                title = "${product.sku}: stock khatam", message = "${s.site} par \"${product.title.take(60)}\" ab available nahi."), notify)
+        }
+        if (changed && old != null) {
+            val diffBp = abs(newPrice - old) * 10_000 / maxOf(old, 1L)
+            if (diffBp >= settings.current.alertThresholdBp) {
+                val up = newPrice > old
+                alerts++
+                emit(AlertEntity(productId = s.productId, sourceId = s.id, kind = if (up) AlertKind.PRICE_UP else AlertKind.PRICE_DOWN,
+                    title = "${product.sku}: price ${if (up) "barh gayi ⬆" else "kam ho gayi ⬇"}",
+                    message = "${s.site}: ${Money.format(old)} → ${Money.format(newPrice)} (${product.title.take(50)})",
+                    oldPrice = old, newPrice = newPrice), notify)
+            }
+            alerts += evaluateLoss(s.productId, notify)
+        }
+        changed to alerts
+    }
+
+    /** If my listed price no longer covers the cheapest cost + minimum profit, raise a LOSS alert. */
+    private suspend fun evaluateLoss(productId: Long, notify: Boolean): Int {
+        val p = db.products().get(productId) ?: return 0
+        val myPrice = p.myPrice ?: return 0
+        if (p.status != ProductStatus.LISTED && p.status != ProductStatus.DRAFT) return 0
+        val cost = bestCost(productId) ?: return 0
+        val input = pricingInput(cost)
+        val profit = PricingEngine.profitAt(myPrice, input)
+        if (profit >= settings.current.minProfit) return 0
+        val rec = PricingEngine.calculate(input).recommended
+        emit(AlertEntity(productId = productId, kind = AlertKind.LOSS,
+            title = "${p.sku}: price update karein ⚠",
+            message = "Cost ab ${Money.format(cost)} hai. Aap ki price ${Money.format(myPrice)} par profit ${Money.format(profit)}. Suggested: ${Money.format(rec.price)}",
+            oldPrice = myPrice, newPrice = rec.price), notify)
+        return 1
+    }
+
+    private suspend fun emit(a: AlertEntity, notify: Boolean) {
+        val id = db.alerts().insert(a)
+        if (notify) runCatching { notifier(a.copy(id = id)) }
+    }
+
+    suspend fun checkAll(notify: Boolean = true): CheckSummary {
+        val list = db.sources().watched()
+        var changed = 0; var errors = 0; var alerts = 0
+        for (s in list) {
+            val (c, a) = runCatching { refreshSource(s, notify) }.getOrElse { errors++; false to 0 }
+            if (c) changed++
+            alerts += a
+            if (db.sources().get(s.id)?.lastError?.isNotBlank() == true) errors++
+        }
+        alerts += checkStale(notify)
+        return CheckSummary(list.size, changed, errors, alerts)
+    }
+
+    suspend fun checkProduct(productId: Long): CheckSummary {
+        val list = db.sources().forProduct(productId).filter { it.url.isNotBlank() }
+        var changed = 0; var errors = 0; var alerts = 0
+        for (s in list) {
+            val (c, a) = runCatching { refreshSource(s, notify = false) }.getOrElse { errors++; false to 0 }
+            if (c) changed++
+            alerts += a
+        }
+        return CheckSummary(list.size, changed, errors, alerts)
+    }
+
+    private suspend fun checkStale(notify: Boolean): Int {
+        val s = settings.current
+        val dayMs = 24L * 60 * 60 * 1000
+        val now = System.currentTimeMillis()
+        var n = 0
+        for (p in db.products().listed()) {
+            val listedAt = p.listedAt ?: continue
+            val age = now - listedAt
+            if (age < s.staleDays * dayMs) continue
+            val last = p.lastStaleAlertAt
+            if (last != null && now - last < s.staleDays * dayMs) continue
+            emit(AlertEntity(productId = p.id, kind = AlertKind.STALE, title = "${p.sku}: listing purani ho gayi",
+                message = "${age / dayMs} din purani listing. Price check karke Marketplace par renew/repost karein."), notify)
+            db.products().update(p.copy(lastStaleAlertAt = now))
+            n++
+        }
+        return n
+    }
+
+    suspend fun markAlertsRead() = db.alerts().markAllRead()
+    suspend fun markAlertRead(id: Long) = db.alerts().markRead(id)
+    suspend fun clearAlerts() = db.alerts().clear()
+
+    // ---------- Ideas & deals ----------
+    suspend fun saveIdea(d: Deal): Long = db.ideas().insert(
+        IdeaEntity(title = d.title, site = d.site, url = d.url, price = d.price, oldPrice = d.oldPrice, imageUrl = d.imageUrl, soldInfo = d.soldInfo)
+    )
+
+    suspend fun saveIdea(i: IdeaEntity): Long = if (i.id == 0L) db.ideas().insert(i) else { db.ideas().update(i); i.id }
+    suspend fun deleteIdea(i: IdeaEntity) = db.ideas().delete(i)
+
+    /** How many other ideas look like the same item on a different site. */
+    fun crossSiteMatches(idea: IdeaEntity, all: List<IdeaEntity>): Int =
+        all.count { it.id != idea.id && !it.site.equals(idea.site, true) && Similarity.jaccard(it.title, idea.title) >= 0.5 }
+
+    // ---------- Sites ----------
+    suspend fun ensureDefaultSites() {
+        if (db.sites().count() > 0) return
+        val defaults = listOf(
+            SiteEntity(name = "Japan Electronics", homeUrl = "https://japanelectronics.com.pk", saleUrl = "https://japanelectronics.com.pk/collections/all",
+                searchUrl = "https://japanelectronics.com.pk/search?q={q}", platform = Platform.SHOPIFY, sort = 1),
+            SiteEntity(name = "Bismillah Electronics", homeUrl = "https://bismillahelectronics.pk", saleUrl = "https://bismillahelectronics.pk/collections/all",
+                searchUrl = "https://bismillahelectronics.pk/search?q={q}", platform = Platform.SHOPIFY, sort = 2),
+            SiteEntity(name = "Umar Electronics", homeUrl = "https://umarelectronics.pk", saleUrl = "https://umarelectronics.pk",
+                searchUrl = "https://www.google.com/search?q=site%3Aumarelectronics.pk+{q}", platform = Platform.OTHER, sort = 3),
+            SiteEntity(name = "Daraz", homeUrl = "https://www.daraz.pk", saleUrl = "https://www.daraz.pk",
+                searchUrl = "https://www.daraz.pk/catalog/?q={q}", platform = Platform.DARAZ, sort = 4),
+            SiteEntity(name = "Friends Home", homeUrl = "https://www.google.com/search?q=Friends+Home+online+store+Pakistan", saleUrl = "",
+                searchUrl = "https://www.google.com/search?q=Friends+Home+{q}", platform = Platform.OTHER, sort = 5)
+        )
+        defaults.forEach { db.sites().upsert(it) }
+    }
+
+    suspend fun saveSite(s: SiteEntity) = db.sites().upsert(s)
+    suspend fun deleteSite(s: SiteEntity) = db.sites().delete(s)
+    suspend fun site(id: Long) = db.sites().get(id)
+
+    // ---------- Orders ----------
+    suspend fun saveOrder(o: OrderEntity): Long {
+        val now = System.currentTimeMillis()
+        return if (o.id == 0L) db.orders().insert(o.copy(code = o.code.ifBlank { Codes.order(settings.nextSeq("order_seq")) }, createdAt = now, updatedAt = now))
+        else { db.orders().update(o.copy(updatedAt = now)); o.id }
+    }
+
+    suspend fun getOrder(id: Long) = db.orders().get(id)
+    suspend fun deleteOrder(o: OrderEntity) = db.orders().delete(o)
+}

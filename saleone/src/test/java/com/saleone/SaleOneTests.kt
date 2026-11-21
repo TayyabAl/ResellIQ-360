@@ -1,0 +1,156 @@
+package com.saleone
+
+import com.saleone.core.Money
+import com.saleone.core.net.DealScanner
+import com.saleone.core.net.PriceChecker
+import com.saleone.data.AppSettings
+import com.saleone.data.OrderEntity
+import com.saleone.data.OrderStatus
+import com.saleone.data.ProductEntity
+import com.saleone.domain.ListingKitBuilder
+import com.saleone.domain.OrderMath
+import com.saleone.domain.PricingEngine
+import com.saleone.domain.PricingInput
+import com.saleone.domain.TrendScore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PricingEngineTest {
+    private val base = PricingInput(
+        cost = Money.rupees(20_000), delivery = Money.rupees(350), packaging = Money.rupees(50),
+        codFeeBp = 400, returnRiskBp = 1_000, targetMarginBp = 1_200, minProfit = Money.rupees(500),
+        roundStep = Money.rupees(100), end99 = true
+    )
+
+    @Test fun returnProvisionIsRiskTimesTwoWayDelivery() {
+        // 10% of (2 × 350) = 70
+        assertEquals(Money.rupees(70), PricingEngine.returnProvision(base))
+        assertEquals(Money.rupees(20_000 + 350 + 50 + 70), PricingEngine.fixedCost(base))
+    }
+
+    @Test fun breakEvenGivesZeroProfit() {
+        val be = PricingEngine.priceForProfit(0, base)
+        val p = PricingEngine.profitAt(be, base)
+        assertTrue("profit at break-even should be ~0 but was $p", p in 0L..100L)
+    }
+
+    @Test fun recommendedMeetsMarginAndMinProfit() {
+        val r = PricingEngine.calculate(base)
+        assertTrue(r.recommended.profit >= base.minProfit)
+        assertTrue(r.recommended.marginBp >= base.targetMarginBp - 20)
+        assertEquals(3, r.options.size)
+        assertTrue(r.options.all { it.price >= r.minimumPrice - 100 })
+        assertNull(r.warning)
+    }
+
+    @Test fun prettyPriceEndsWith999() {
+        assertEquals(Money.rupees(24_999), PricingEngine.prettyPrice(Money.rupees(24_930), Money.rupees(100), true, 0))
+        assertEquals(Money.rupees(25_000), PricingEngine.prettyPrice(Money.rupees(24_930), Money.rupees(100), false, 0))
+        // never goes below the floor
+        assertEquals(Money.rupees(25_000), PricingEngine.prettyPrice(Money.rupees(25_000), Money.rupees(100), true, Money.rupees(25_000)))
+    }
+
+    @Test fun lowMarketPriceGivesWarning() {
+        val r = PricingEngine.calculate(base.copy(marketPrice = Money.rupees(20_100)))
+        assertNotNull(r.warning)
+        assertTrue(r.options.first { it.key == "COMP" }.profit >= base.minProfit)
+    }
+
+    @Test fun competitiveUndercutsMarket() {
+        val r = PricingEngine.calculate(base.copy(marketPrice = Money.rupees(30_000)))
+        val comp = r.options.first { it.key == "COMP" }
+        assertTrue(comp.price < Money.rupees(30_000))
+    }
+}
+
+class OrderMathTest {
+    @Test fun deliveredProfit() {
+        val o = OrderEntity(code = "ORD-0001", qty = 2, salePrice = Money.rupees(1_000), costPrice = Money.rupees(700),
+            deliveryCost = Money.rupees(200), codFee = Money.rupees(80), packaging = Money.rupees(20), status = OrderStatus.DELIVERED)
+        assertEquals(Money.rupees(300), OrderMath.actualProfit(o))
+        assertEquals(Money.rupees(2_000), OrderMath.codDue(o))
+    }
+
+    @Test fun returnedIsLoss() {
+        val o = OrderEntity(code = "X", status = OrderStatus.RETURNED, returnLoss = Money.rupees(450))
+        assertEquals(-Money.rupees(450), OrderMath.actualProfit(o))
+    }
+}
+
+class TrendTest {
+    @Test fun parseSold() {
+        assertEquals(1200, TrendScore.parseSold("1.2K sold"))
+        assertEquals(35, TrendScore.parseSold("35 sold"))
+        assertEquals(0, TrendScore.parseSold(""))
+    }
+
+    @Test fun scoreRewardsDiscountAndSales() {
+        val plain = TrendScore.score(1000, null, "", 0, false)
+        val hot = TrendScore.score(600, 1000, "2K sold", 1, true)
+        assertTrue(hot > plain)
+        assertTrue(hot <= 100)
+    }
+}
+
+class ParserTest {
+    @Test fun shopifyJsPicksVariantAndCompare() {
+        val json = """{"title":"Air Fryer","price":2499000,"available":true,
+            "variants":[{"id":11,"price":2499000,"compare_at_price":3190000,"available":true},{"id":22,"price":2699000,"compare_at_price":null,"available":true}]}"""
+        val r = PriceChecker.parseShopifyJs(json, null)
+        assertEquals(2499000L, r.price)
+        assertEquals(3190000L, r.oldPrice)
+        val v = PriceChecker.parseShopifyJs(json, "22")
+        assertEquals(2699000L, v.price)
+        assertNull(v.oldPrice)
+    }
+
+    @Test fun shopifyJsUrl() {
+        assertEquals("https://x.pk/products/abc.js", PriceChecker.shopifyJsUrl("https://x.pk/products/abc?variant=1#top"))
+        assertEquals("1", PriceChecker.variantId("https://x.pk/products/abc?variant=1"))
+    }
+
+    @Test fun shopifyProductsJson() {
+        val json = """{"products":[{"title":"Toaster","handle":"toaster","vendor":"Anex",
+            "images":[{"src":"//cdn.shopify.com/t.jpg"}],
+            "variants":[{"price":"9000.00","compare_at_price":"11500.00","available":true}]}]}"""
+        val list = DealScanner.parseShopifyProducts(json, "https://japanelectronics.com.pk", "JE")
+        assertEquals(1, list.size)
+        val d = list[0]
+        assertEquals(Money.rupees(9000), d.price)
+        assertEquals(Money.rupees(11500), d.oldPrice)
+        assertEquals(21, d.discountPct)
+        assertEquals("https://japanelectronics.com.pk/products/toaster", d.url)
+        assertEquals("https://cdn.shopify.com/t.jpg", d.imageUrl)
+    }
+
+    @Test fun darazJson() {
+        val json = """{"mods":{"listItems":[{"name":"Kettle","price":"1499","originalPrice":"2999",
+            "itemUrl":"//www.daraz.pk/products/kettle-i1.html","image":"https://img/k.jpg","itemSoldCntShow":"1.5K sold","brandName":"No Brand"}]}}"""
+        val list = DealScanner.parseDaraz(json)
+        assertEquals(1, list.size)
+        assertEquals("https://www.daraz.pk/products/kettle-i1.html", list[0].url)
+        assertEquals(50, list[0].discountPct)
+        assertEquals("1.5K sold", list[0].soldInfo)
+    }
+}
+
+class ListingKitTest {
+    @Test fun noInventedWarranty() {
+        val p = ProductEntity(sku = "SO-0001", title = "Air Fryer 5L", brand = "Philips", myPrice = Money.rupees(24_999), specs = "Capacity: 5L")
+        val kit = ListingKitBuilder.build(p, AppSettings(phone = "0300"), "UR")
+        assertTrue(kit.title.startsWith("Philips"))
+        assertTrue(kit.title.length <= ListingKitBuilder.TITLE_MAX)
+        assertFalse(kit.description.contains("Warranty", ignoreCase = true))
+        assertTrue(kit.description.contains("Rs 24,999"))
+        assertEquals("24999", kit.price)
+    }
+
+    @Test fun warrantyOnlyWhenInSpecs() {
+        val p = ProductEntity(sku = "SO-0002", title = "Kettle", specs = "Warranty: 1 year brand")
+        assertTrue(ListingKitBuilder.build(p, AppSettings(), "EN").description.contains("1 year brand"))
+    }
+}

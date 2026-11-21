@@ -3,7 +3,8 @@ name: Android CI
 on:
   push:
     branches: [ main ]
-    paths-ignore: [ '**.md' ]
+    # Only ResellIQ 360 changes rebuild this app (Sale One has its own workflow)
+    paths: [ 'app/**', 'build.gradle.kts', 'gradle/**', 'gradle.properties' ]
   workflow_dispatch:
 
 permissions:
@@ -32,19 +33,19 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew --no-daemon --stacktrace testDebugUnitTest 2>&1 | tee test.log
+          ./gradlew --no-daemon --stacktrace ':app:testDebugUnitTest' 2>&1 | tee test.log
 
       - name: Lint
         if: success()
         run: |
           set -o pipefail
-          ./gradlew --no-daemon lintDebug 2>&1 | tee lint.log
+          ./gradlew --no-daemon ':app:lintDebug' 2>&1 | tee lint.log
 
       - name: Build debug + release APK
         if: success()
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease 2>&1 | tee build.log
+          ./gradlew --no-daemon --stacktrace ':app:assembleDebug' ':app:assembleRelease' 2>&1 | tee build.log
 
       - name: Collect reports
         if: always()
