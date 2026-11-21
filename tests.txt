@@ -1,0 +1,10 @@
+TOTAL 42 tests, 0 failures, 0 errors, 0 skipped
+com.reselliq360.CodAndOrdersTest: 3 tests, 0 failures, 0 errors
+com.reselliq360.CsvAndTrendTest: 3 tests, 0 failures, 0 errors
+com.reselliq360.DatabaseTest: 7 tests, 0 failures, 0 errors
+com.reselliq360.ExtractorTest: 8 tests, 0 failures, 0 errors
+com.reselliq360.ListingGeneratorTest: 4 tests, 0 failures, 0 errors
+com.reselliq360.MoneyTest: 3 tests, 0 failures, 0 errors
+com.reselliq360.NamesAndCodesTest: 3 tests, 0 failures, 0 errors
+com.reselliq360.ProfitCalculatorTest: 8 tests, 0 failures, 0 errors
+com.reselliq360.UrlValidatorTest: 3 tests, 0 failures, 0 errors
