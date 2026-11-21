@@ -93,7 +93,6 @@ private val tabs = listOf(
     Tab(Routes.PROFIT, "Profit", Icons.Outlined.Insights),
     Tab(Routes.MORE, "More", Icons.Outlined.GridView)
 )
-)
 
 @Composable
 fun AppRoot(sharedText: String?, openProduct: Long?, openSales: Boolean = false, onConsumed: () -> Unit) {
