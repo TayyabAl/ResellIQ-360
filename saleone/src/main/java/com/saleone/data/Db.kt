@@ -58,9 +58,6 @@ interface ProductDao {
 
 @Dao
 interface SourceDao {
-    @Query("SELECT * FROM sources")
-    suspend fun all(): List<SourceEntity>
-
     @Query("SELECT * FROM sources WHERE productId = :productId ORDER BY CASE WHEN price IS NULL THEN 1 ELSE 0 END, price ASC")
     fun observeFor(productId: Long): Flow<List<SourceEntity>>
 
