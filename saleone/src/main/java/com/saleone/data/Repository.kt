@@ -34,6 +34,10 @@ data class ProductDraft(
 
 data class CheckSummary(val checked: Int, val changed: Int, val errors: Int, val alerts: Int)
 
+/** How an imported product relates to what is already in the database. */
+enum class DupType(val label: String) { EXACT("Exact match"), PROBABLE("Probable match"), VARIANT("Different variant") }
+data class DupMatch(val productId: Long, val sku: String, val title: String, val type: DupType)
+
 class Repository(
     val db: SaleDb,
     val settings: SettingsStore,
@@ -53,6 +57,50 @@ class Repository(
     fun sites(): Flow<List<SiteEntity>> = db.sites().observeAll()
     fun orders(): Flow<List<OrderEntity>> = db.orders().observeAll()
     fun productOrders(productId: Long): Flow<List<OrderEntity>> = db.orders().observeFor(productId)
+
+    // ---------- Activity log ----------
+    fun activity(limit: Int = 50): Flow<List<ActivityEntity>> = db.activity().observeRecent(limit)
+    suspend fun log(kind: String, message: String, productId: Long? = null) {
+        runCatching { db.activity().insert(ActivityEntity(kind = kind, message = message, productId = productId)) }
+    }
+
+    // ---------- Categories ----------
+    fun categories(): Flow<List<CategoryEntity>> = db.categories().observeAll()
+    suspend fun allCategories() = db.categories().all()
+    suspend fun ensureDefaultCategories() {
+        if (db.categories().count() > 0) return
+        db.withTransaction {
+            com.saleone.domain.DefaultCategories.tree.forEachIndexed { pi, (parent, subs) ->
+                val pid = db.categories().insert(CategoryEntity(name = parent.first, keywords = parent.second, sort = pi))
+                subs.forEachIndexed { si, (name, kw) -> db.categories().insert(CategoryEntity(name = name, parentId = pid, keywords = kw, sort = si)) }
+            }
+        }
+    }
+    suspend fun saveCategory(c: CategoryEntity) { if (c.id == 0L) db.categories().insert(c) else db.categories().update(c) }
+    suspend fun deleteCategory(c: CategoryEntity) = db.withTransaction { db.categories().deleteChildren(c.id); db.categories().delete(c) }
+    suspend fun detectCategory(text: String) = com.saleone.domain.CategoryIntelligence.detect(text, db.categories().all())
+
+    // ---------- Duplicate intelligence ----------
+    suspend fun findDuplicates(url: String, title: String, brand: String = "", model: String = ""): List<DupMatch> {
+        val norm = UrlValidator.normalize(url)
+        val out = mutableListOf<DupMatch>()
+        val sources = db.sources().all()
+        val products = db.products().all().filter { it.status != ProductStatus.ARCHIVED }
+        for (p in products) {
+            val sameUrl = norm.isNotEmpty() && sources.any { it.productId == p.id && UrlValidator.normalize(it.url) == norm }
+            val sameModel = model.isNotBlank() && p.model.isNotBlank() && p.model.equals(model, true) &&
+                (brand.isBlank() || p.brand.isBlank() || p.brand.equals(brand, true))
+            val sim = Similarity.jaccard(p.title, title)
+            val type = when {
+                sameUrl || sameModel -> DupType.EXACT
+                sim >= 0.7 -> DupType.PROBABLE
+                sim >= 0.45 && (brand.isBlank() || p.brand.equals(brand, true)) -> DupType.VARIANT
+                else -> null
+            }
+            if (type != null) out += DupMatch(p.id, p.sku, p.title, type)
+        }
+        return out.sortedBy { it.type.ordinal }.take(5)
+    }
 
     // ---------- Products ----------
     suspend fun createProduct(d: ProductDraft): Long = db.withTransaction {
@@ -89,6 +137,13 @@ class Repository(
             )
             if (d.sourcePrice != null) db.history().insert(PriceHistoryEntity(productId = id, sourceId = sid, price = d.sourcePrice, at = now))
         }
+        // Category Intelligence
+        runCatching {
+            com.saleone.domain.CategoryIntelligence.detect(d.title + " " + d.brand, db.categories().all())?.let { m ->
+                db.products().get(id)?.let { p -> db.products().update(p.copy(bizCategory = m.parent, subcategory = m.sub)) }
+            }
+        }
+        db.activity().insert(ActivityEntity(kind = "PRODUCT", message = "$sku added: ${d.title.take(60)}", productId = id))
         id
     }
 
@@ -113,6 +168,7 @@ class Repository(
         val p = db.products().get(productId) ?: return
         val cost = bestCost(productId)
         saveProduct(p.copy(myPrice = price, costBasis = cost))
+        log("PRICE", "${p.sku} price set to ${Money.format(price)}", productId)
     }
 
     suspend fun setStatus(productId: Long, status: String, fbUrl: String? = null) {
@@ -122,6 +178,7 @@ class Repository(
             status == ProductStatus.LISTED -> p.listedAt ?: System.currentTimeMillis()
             else -> p.listedAt
         }
+        if (status != p.status) log("STATUS", "${p.sku} → ${ProductStatus.label(status)}", productId)
         saveProduct(p.copy(status = status, listedAt = listedAt, fbUrl = fbUrl ?: p.fbUrl, lastStaleAlertAt = if (status == ProductStatus.LISTED && p.status != ProductStatus.LISTED) null else p.lastStaleAlertAt))
     }
 
@@ -226,6 +283,7 @@ class Repository(
 
     private suspend fun emit(a: AlertEntity, notify: Boolean) {
         val id = db.alerts().insert(a)
+        log("ALERT", a.title, a.productId)
         if (notify) runCatching { notifier(a.copy(id = id)) }
     }
 
@@ -349,10 +407,22 @@ class Repository(
     // ---------- Orders ----------
     suspend fun saveOrder(o: OrderEntity): Long {
         val now = System.currentTimeMillis()
-        return if (o.id == 0L) db.orders().insert(o.copy(code = o.code.ifBlank { Codes.order(settings.nextSeq("order_seq")) }, createdAt = now, updatedAt = now))
-        else { db.orders().update(o.copy(updatedAt = now)); o.id }
+        return if (o.id == 0L) {
+            val code = o.code.ifBlank { Codes.order(settings.nextSeq("order_seq")) }
+            val id = db.orders().insert(o.copy(code = code, createdAt = now, updatedAt = now))
+            log("ORDER", "$code created: ${o.title.take(50)} — ${Money.format(o.salePrice * o.qty)}", o.productId)
+            id
+        } else {
+            val old = db.orders().get(o.id)
+            db.orders().update(o.copy(updatedAt = now))
+            if (old != null && old.status != o.status) log("ORDER", "${o.code} → ${OrderStatus.label(o.status)}", o.productId)
+            if (old != null && old.codStatus != o.codStatus && o.codStatus == CodStatus.RECEIVED) log("COD", "${o.code} COD received ${Money.format(o.codReceived ?: OrderMath0.due(o))}", o.productId)
+            o.id
+        }
     }
 
     suspend fun getOrder(id: Long) = db.orders().get(id)
     suspend fun deleteOrder(o: OrderEntity) = db.orders().delete(o)
 }
+
+private object OrderMath0 { fun due(o: OrderEntity) = o.qty * o.salePrice }

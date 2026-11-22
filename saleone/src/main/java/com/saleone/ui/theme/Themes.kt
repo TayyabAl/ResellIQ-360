@@ -54,8 +54,8 @@ object Themes {
     val all = listOf(
         SaleTheme("royal_blue", "Light Blue", "Blue & white • default", false,
             primary = Color(0xFF1146E0), accent = Color(0xFF3D7BFF), heroStart = Color(0xFF0A2C9E),
-            background = Color(0xFFF3F6FC), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
-            outline = Color(0xFFE1E7F2), onBg = Color(0xFF0B1530), muted = Color(0xFF64748B)),
+            background = Color(0xFFF0F2F5), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
+            outline = Color(0xFFE4E6EB), onBg = Color(0xFF050505), muted = Color(0xFF65676B)),
         SaleTheme("sapphire_night", "Dark Navy", "Navy dark • premium", true,
             primary = Color(0xFF3B82F6), accent = Color(0xFF38BDF8), heroStart = Color(0xFF0A1A4F),
             background = Color(0xFF050A1C), surface = Color(0xFF0A1230), card = Color(0xFF0F1A40),
@@ -99,8 +99,8 @@ private fun scheme(t: SaleTheme): ColorScheme {
         background = t.background, onBackground = t.onBg,
         surface = t.surface, onSurface = t.onBg,
         surfaceVariant = t.primary.copy(alpha = 0.05f).over(Color.White), onSurfaceVariant = t.muted,
-        surfaceContainer = t.card, surfaceContainerHigh = t.primary.copy(alpha = 0.04f).over(Color.White),
-        surfaceContainerHighest = t.primary.copy(alpha = 0.08f).over(Color.White),
+        surfaceContainer = t.card, surfaceContainerHigh = Color(0xFFF0F2F5),
+        surfaceContainerHighest = Color(0xFFE4E6EB),
         surfaceContainerLow = t.surface, surfaceContainerLowest = Color.White,
         outline = t.outline, outlineVariant = t.outline,
         error = Negative

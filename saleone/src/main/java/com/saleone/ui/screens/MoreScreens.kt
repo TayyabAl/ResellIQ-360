@@ -114,7 +114,7 @@ fun MoreScreen(nav: NavHostController) {
         com.saleone.ui.tr("Source & trends", "Source & trends") to listOf(
             ToolItem(androidx.compose.material.icons.Icons.Outlined.Storefront, com.saleone.ui.tr("Suppliers", "Suppliers"), Routes.SITES),
             ToolItem(androidx.compose.material.icons.Icons.Outlined.LocalOffer, com.saleone.ui.tr("Deals & trends", "Deals & trends"), Routes.RADAR),
-            ToolItem(androidx.compose.material.icons.Icons.Outlined.Inventory2, com.saleone.ui.tr("All products", "Saare products"), Routes.PRODUCTS)
+            ToolItem(androidx.compose.material.icons.Icons.Outlined.Inventory2, com.saleone.ui.tr("All products", "Saare products"), Routes.PRODUCTS_ALL)
         ),
         com.saleone.ui.tr("Sell more", "Zyada bechein") to listOf(
             ToolItem(androidx.compose.material.icons.Icons.Outlined.MenuBook, "Catalogue", Routes.CATALOGUE),

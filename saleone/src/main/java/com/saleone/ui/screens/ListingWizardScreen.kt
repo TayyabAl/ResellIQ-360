@@ -116,7 +116,7 @@ private val wizardSteps = listOf("Photos", "Details", "Price", "Publish")
 
 /** 4-step listing builder that mirrors the Facebook Marketplace form. */
 @Composable
-fun ListingWizardScreen(nav: NavHostController, startPid: Long) {
+fun ListingWizardScreen(nav: NavHostController, startPid: Long, startUrl: String = "") {
     val app = LocalApp.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -129,7 +129,9 @@ fun ListingWizardScreen(nav: NavHostController, startPid: Long) {
     val sources by sourcesFlow.collectAsState(initial = emptyList())
 
     // Step 1 state
-    var link by rememberSaveable { mutableStateOf("") }
+    var link by rememberSaveable { mutableStateOf(startUrl) }
+    var dupState by remember { mutableStateOf<Pair<List<com.saleone.data.DupMatch>, () -> Unit>?>(null) }
+    var pendingCreate by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
     var busy by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -144,6 +146,7 @@ fun ListingWizardScreen(nav: NavHostController, startPid: Long) {
     var cost by rememberSaveable { mutableStateOf("") }
     var price by rememberSaveable { mutableStateOf("") }
     var loaded by rememberSaveable { mutableStateOf(false) }
+    var style by remember { mutableStateOf(ListingKitBuilder.Style.PROFESSIONAL) }
 
     LaunchedEffect(product?.id, sources.size) {
         val p = product ?: return@LaunchedEffect
@@ -193,16 +196,53 @@ fun ListingWizardScreen(nav: NavHostController, startPid: Long) {
                 ))
                 app.repo.addSource(pid, sName, c.url, e.pricePaisa)
             } else {
-                ensureProduct(ProductDraft(
-                    title = e.title.orEmpty().ifBlank { "New listing" }, brand = e.brand.orEmpty(), model = e.model.orEmpty(),
-                    category = FbOptions.suggestCategory(e.title.orEmpty()), description = e.description.orEmpty().take(2000),
-                    specs = e.specs, images = e.images.take(10), sourceSite = sName, sourceUrl = c.url, sourcePrice = e.pricePaisa
-                ))
+                val create: suspend () -> Unit = {
+                    ensureProduct(ProductDraft(
+                        title = e.title.orEmpty().ifBlank { "New listing" }, brand = e.brand.orEmpty(), model = e.model.orEmpty(),
+                        category = FbOptions.suggestCategory(e.title.orEmpty()), description = e.description.orEmpty().take(2000),
+                        specs = e.specs, images = e.images.take(10), sourceSite = sName, sourceUrl = c.url, sourcePrice = e.pricePaisa
+                    ))
+                    loaded = false
+                }
+                val dups = app.repo.findDuplicates(c.url, e.title.orEmpty(), e.brand.orEmpty(), e.model.orEmpty())
+                if (dups.isNotEmpty()) {
+                    busy = null
+                    pendingCreate = create
+                    dupState = dups to { scope.launch { dups.first().let { d -> app.repo.addSource(d.productId, sName, c.url, e.pricePaisa) }; ctx.toast(tr0(s.uiLanguage, "Added as supplier price", "Supplier price add ho gayi")) } }
+                    return@launch
+                }
+                create()
             }
             loaded = false
             busy = null
             ctx.toast(tr0(s.uiLanguage, "Product details added", "Product details aa gayin"))
         }
+    }
+
+    LaunchedEffect(Unit) { if (startUrl.isNotBlank() && pid == 0L) fetchLink() }
+
+    dupState?.let { (dups, addAsSource) ->
+        val d = dups.first()
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { dupState = null },
+            title = { Text(tr("Possible duplicate", "Ye product pehle se ho sakta hai")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    dups.take(3).forEach { m ->
+                        val label = when (m.type) { com.saleone.data.DupType.EXACT -> tr("Exact match", "Bilkul same"); com.saleone.data.DupType.PROBABLE -> tr("Probable duplicate", "Shayad same"); else -> tr("Variant", "Variant") }
+                        Text("$label: ${m.title}", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = { dupState = null; nav.popBackStack(); nav.navigate(Routes.product(d.productId)) }) { Text(tr("Open existing", "Purana kholein")) }
+                    TextButton(onClick = { dupState = null; addAsSource() }) { Text(tr("Add as supplier price", "Supplier price ke tor par add")) }
+                    TextButton(onClick = { val c = pendingCreate; dupState = null; if (c != null) scope.launch { c(); ctx.toast(tr0(s.uiLanguage, "New product created", "Naya product ban gaya")) } }) { Text(tr("Create new anyway", "Phir bhi naya banayein")) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { dupState = null }) { Text(tr("Cancel", "Cancel")) } }
+        )
     }
 
     suspend fun saveDetails() {
@@ -280,8 +320,16 @@ fun ListingWizardScreen(nav: NavHostController, startPid: Long) {
                             Text("Description", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                             TextButton(onClick = {
                                 val p = product ?: return@TextButton
-                                desc = ListingKitBuilder.description(p.copy(title = title, brand = brand, myPrice = parseMoney(price) ?: p.myPrice), s, s.listingLanguage)
+                                desc = ListingKitBuilder.description(p.copy(title = title, brand = brand, myPrice = parseMoney(price) ?: p.myPrice), s, s.listingLanguage, style)
                             }) { Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Write for me", "Khud likho")) }
+                        }
+                        Wrap(gap = 8.dp) {
+                            ListingKitBuilder.Style.entries.forEach { st2 ->
+                                FilterChip(selected = style == st2, onClick = {
+                                    style = st2
+                                    product?.let { p -> desc = ListingKitBuilder.description(p.copy(title = title, brand = brand, myPrice = parseMoney(price) ?: p.myPrice), s, s.listingLanguage, st2) }
+                                }, label = { Text(st2.label) })
+                            }
                         }
                         Field(desc, { desc = it }, "Description", singleLine = false, minLines = 6)
                     }

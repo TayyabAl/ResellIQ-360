@@ -44,7 +44,13 @@ data class ProductEntity(
     val notes: String = "",
     val favorite: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    // ---- v3 ----
+    /** Business category / subcategory (Category Intelligence), separate from the FB category. */
+    val bizCategory: String = "",
+    val subcategory: String = "",
+    /** Permanent unique ID that never changes for the product's lifetime (also survives backups). */
+    val uuid: String = java.util.UUID.randomUUID().toString()
 ) {
     val imageList: List<String> get() = images.lines().map { it.trim() }.filter { it.isNotEmpty() }
     val specList: List<Pair<String, String>>
@@ -218,7 +224,8 @@ data class ProductRow(
     val favorite: Boolean,
     val createdAt: Long,
     val bestCost: Long?,
-    val sourceCount: Int
+    val sourceCount: Int,
+    val bizCategory: String = ""
 ) {
     val mainImage: String? get() = images.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
 }
@@ -251,4 +258,25 @@ data class LeadEntity(
     val notes: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
+)
+
+/** Category Intelligence: parent categories (parentId = null) and subcategories with match keywords. */
+@Entity(tableName = "categories")
+data class CategoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val parentId: Long? = null,
+    /** Comma-separated words that identify this category in a product title / search. */
+    val keywords: String = "",
+    val sort: Int = 0
+)
+
+/** Activity log — what happened and when (imports, prices, listings, orders, backups). */
+@Entity(tableName = "activity")
+data class ActivityEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val at: Long = System.currentTimeMillis(),
+    val kind: String,
+    val message: String,
+    val productId: Long? = null
 )

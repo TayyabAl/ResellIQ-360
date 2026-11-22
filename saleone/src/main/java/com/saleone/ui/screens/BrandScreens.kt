@@ -469,7 +469,7 @@ fun AboutScreen(nav: NavHostController) {
                 Text("Retail aur e-commerce ke liye data-driven tools: sales targets, competitor intelligence, pricing aur reselling automation — Pakistan ki market ke hisaab se.",
                     style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
-                Text("Prepared by Tayyab Shoukat", style = MaterialTheme.typography.titleSmall)
+                Text("Prepared by Tayyab Shoukat | Business Intelligence", style = MaterialTheme.typography.titleSmall)
                 Text("Business Intelligence • E-commerce • Supply chain", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 Button(onClick = { ctx.openExternal("https://www.linkedin.com/in/tayyabshoukat1/") }, modifier = Modifier.fillMaxWidth()) { Text("LinkedIn par connect karein ↗") }

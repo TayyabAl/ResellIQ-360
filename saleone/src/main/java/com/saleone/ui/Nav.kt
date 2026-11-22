@@ -4,8 +4,9 @@ import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.Icon
@@ -18,12 +19,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,7 +48,6 @@ import com.saleone.ui.screens.SplashOverlay
 import com.saleone.ui.screens.BrowserScreen
 import com.saleone.ui.screens.CatalogueScreen
 import com.saleone.ui.screens.DealsScreen
-import com.saleone.ui.screens.MoreScreen
 import com.saleone.ui.screens.OrderEditScreen
 import com.saleone.ui.screens.ProductEditScreen
 import com.saleone.ui.screens.ProductDetailScreen
@@ -67,9 +70,14 @@ object Routes {
     const val GALLERY = "gallery"
     const val PROFIT = "profit"
     const val VIEWER = "viewer"
+    const val DISCOVER = "discover"
+    const val PRODUCTS_ALL = "products_all"
+    const val CATEGORIES = "categories"
+    const val BACKUP = "backup"
+    const val ACTIVITY = "activity"
 
     /** New listing (pid = 0) or continue a draft. */
-    fun wizard(pid: Long = 0) = "wizard/$pid"
+    fun wizard(pid: Long = 0, url: String = "") = "wizard/$pid?url=${Uri.encode(url)}"
     const val ABOUT = "about"
     const val ONBOARD = "onboard"
 
@@ -88,10 +96,11 @@ object Routes {
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab(Routes.HOME, "Listings", Icons.Outlined.Storefront),
+    Tab(Routes.HOME, "Home", Icons.Outlined.Home),
+    Tab(Routes.DISCOVER, "Discover", Icons.Outlined.Explore),
+    Tab(Routes.PRODUCTS, "Products", Icons.Outlined.Storefront),
     Tab(Routes.ORDERS, "Sales", Icons.Outlined.ShoppingBag),
-    Tab(Routes.PROFIT, "Profit", Icons.Outlined.Insights),
-    Tab(Routes.MORE, "More", Icons.Outlined.GridView)
+    Tab(Routes.MORE, "Manage", Icons.Outlined.Menu)
 )
 
 @Composable
@@ -105,7 +114,7 @@ fun AppRoot(sharedText: String?, openProduct: Long?, openSales: Boolean = false,
 
     LaunchedEffect(sharedText) {
         val url = com.saleone.core.UrlValidator.extractFirstUrl(sharedText)
-        if (url != null) { nav.navigate(Routes.edit(url = url)); onConsumed() }
+        if (url != null) { nav.navigate(Routes.wizard(0, url)); onConsumed() }
         else if (sharedText != null) onConsumed()
     }
     LaunchedEffect(openSales) {
@@ -121,22 +130,25 @@ fun AppRoot(sharedText: String?, openProduct: Long?, openSales: Boolean = false,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (tabs.any { it.route == current }) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp,
-                    modifier = Modifier.shadow(16.dp, ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
-                ) {
-                    tabs.forEach { t ->
-                        NavigationBarItem(
-                            selected = current == t.route,
-                            onClick = { nav.switchTab(t.route) },
-                            icon = { Icon(t.icon, contentDescription = t.label) },
-                            label = { Text(t.label, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                indicatorColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                        tabs.forEach { t ->
+                            val sel = current == t.route
+                            NavigationBarItem(
+                                selected = sel,
+                                onClick = { nav.switchTab(t.route) },
+                                icon = { Icon(t.icon, contentDescription = t.label) },
+                                label = { Text(t.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = Color.Transparent,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }
@@ -156,17 +168,22 @@ fun AppRoot(sharedText: String?, openProduct: Long?, openSales: Boolean = false,
             ) {
                 ImageEditorScreen(nav, it.arguments?.getLong("pid") ?: 0L, it.arguments?.getString("img").orEmpty())
             }
-            composable(Routes.HOME) { com.saleone.ui.screens.ListingsScreen(nav) }
+            composable(Routes.HOME) { com.saleone.ui.screens.DashboardScreen(nav) }
+            composable(Routes.DISCOVER) { com.saleone.ui.screens.DiscoverScreen(nav) }
+            composable(Routes.PRODUCTS) { com.saleone.ui.screens.ListingsScreen(nav) }
+            composable(Routes.PRODUCTS_ALL) { ProductsScreen(nav) }
+            composable(Routes.CATEGORIES) { com.saleone.ui.screens.CategoryManagerScreen(nav) }
+            composable(Routes.BACKUP) { com.saleone.ui.screens.BackupScreen(nav) }
+            composable(Routes.ACTIVITY) { com.saleone.ui.screens.ActivityScreen(nav) }
             composable(Routes.PROFIT) { com.saleone.ui.screens.ProfitScreen(nav) }
             composable(Routes.VIEWER) { com.saleone.ui.screens.ImageViewerScreen(nav) }
-            composable("wizard/{pid}", arguments = listOf(navArgument("pid") { type = NavType.LongType })) {
-                com.saleone.ui.screens.ListingWizardScreen(nav, it.arguments?.getLong("pid") ?: 0L)
+            composable("wizard/{pid}?url={url}", arguments = listOf(navArgument("pid") { type = NavType.LongType }, navArgument("url") { type = NavType.StringType; defaultValue = "" })) {
+                com.saleone.ui.screens.ListingWizardScreen(nav, it.arguments?.getLong("pid") ?: 0L, it.arguments?.getString("url").orEmpty())
             }
-            composable(Routes.PRODUCTS) { ProductsScreen(nav) }
             composable(Routes.RADAR) { RadarScreen(nav) }
             composable(Routes.ORDERS) { com.saleone.ui.screens.SalesScreen(nav) }
             composable(Routes.GALLERY) { com.saleone.ui.screens.GalleryScreen(nav) }
-            composable(Routes.MORE) { MoreScreen(nav) }
+            composable(Routes.MORE) { com.saleone.ui.screens.ManageScreen(nav) }
             composable(Routes.ALERTS) { AlertsScreen(nav) }
             composable(Routes.SETTINGS) { SettingsScreen(nav) }
             composable(Routes.SITES) { SitesScreen(nav) }

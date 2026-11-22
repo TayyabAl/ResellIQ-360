@@ -93,6 +93,37 @@ object ListingKitBuilder {
         return words.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase(Locale.ROOT) }.take(10).joinToString(", ")
     }
 
+    /** Three content styles from the spec. */
+    enum class Style(val label: String) { PROFESSIONAL("Professional"), SALES("Sales-focused"), SHORT("Short & attractive") }
+
+    fun description(p: ProductEntity, s: AppSettings, language: String, style: Style): String {
+        if (style == Style.PROFESSIONAL) return description(p, s, language)
+        val price = p.myPrice?.let { Money.format(it) } ?: "Message"
+        val specs = p.specList.filterNot { it.first.contains("warranty", true) }
+        val ur = language == "UR"
+        return buildString {
+            if (style == Style.SHORT) {
+                appendLine(title(p))
+                appendLine("$price  |  ${p.condition}")
+                specs.take(3).forEach { appendLine("• ${it.second}") }
+                appendLine(if (ur) "Cash on Delivery • ${s.city}" else "Cash on Delivery • ${s.city}")
+                append(if (ur) "Order ke liye message karein" else "Message to order")
+            } else {
+                appendLine(if (ur) "SALE PRICE — ${title(p)}" else "SALE PRICE — ${title(p)}")
+                appendLine(if (ur) "Sirf $price mein" else "Only $price")
+                appendLine()
+                if (specs.isNotEmpty()) { appendLine(if (ur) "Kyun lein:" else "Why you'll love it:"); specs.take(5).forEach { appendLine("• ${it.first}: ${it.second}") }; appendLine() }
+                appendLine(if (ur) "• ${p.condition}, original packing" else "• ${p.condition}, original packing")
+                appendLine(if (ur) "• Cash on Delivery — parcel milne par payment" else "• Cash on Delivery — pay when you receive")
+                appendLine("• ${s.deliveryText}")
+                appendLine()
+                appendLine(if (ur) "Stock limited hai — aaj hi order karein." else "Limited stock — order today.")
+                if (s.phone.isNotBlank()) append(if (ur) "WhatsApp / message: ${s.phone}" else "WhatsApp / message: ${s.phone}")
+                else append(if (ur) "Order ke liye inbox karein" else "Send a message to order")
+            }
+        }.trim()
+    }
+
     fun description(p: ProductEntity, s: AppSettings, language: String): String {
         val price = p.myPrice?.let { Money.format(it) } ?: "Message karein"
         val specs = p.specList.filterNot { it.first.contains("warranty", true) }.take(8)

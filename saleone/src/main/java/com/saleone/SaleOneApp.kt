@@ -47,6 +47,7 @@ class SaleOneApp : Application() {
         PriceWatchWorker.schedule(this, settings.current.watchHours, replace = false)
         scope.launch {
             runCatching { repo.ensureDefaultSites() }
+            runCatching { repo.ensureDefaultCategories() }
             runCatching { images.cleanupTemp() }
         }
     }

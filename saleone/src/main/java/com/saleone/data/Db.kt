@@ -20,6 +20,7 @@ interface ProductDao {
         """SELECT p.id, p.sku, p.title, p.brand, p.images, p.myPrice, p.costBasis, p.status, p.listedAt, p.favorite, p.createdAt,
         (SELECT MIN(s.price) FROM sources s WHERE s.productId = p.id AND s.available = 1 AND s.price IS NOT NULL) AS bestCost,
         (SELECT COUNT(*) FROM sources s WHERE s.productId = p.id) AS sourceCount
+        , p.bizCategory AS bizCategory
         FROM products p ORDER BY p.updatedAt DESC"""
     )
     fun observeRows(): Flow<List<ProductRow>>
@@ -57,6 +58,9 @@ interface ProductDao {
 
 @Dao
 interface SourceDao {
+    @Query("SELECT * FROM sources")
+    suspend fun all(): List<SourceEntity>
+
     @Query("SELECT * FROM sources WHERE productId = :productId ORDER BY CASE WHEN price IS NULL THEN 1 ELSE 0 END, price ASC")
     fun observeFor(productId: Long): Flow<List<SourceEntity>>
 
@@ -220,6 +224,53 @@ interface LeadDao {
     suspend fun delete(l: LeadEntity)
 }
 
+@Dao
+interface CategoryDao {
+    @Query("SELECT * FROM categories ORDER BY sort ASC, name ASC")
+    fun observeAll(): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM categories ORDER BY sort ASC, name ASC")
+    suspend fun all(): List<CategoryEntity>
+
+    @Query("SELECT COUNT(*) FROM categories")
+    suspend fun count(): Int
+
+    @Insert
+    suspend fun insert(c: CategoryEntity): Long
+
+    @Update
+    suspend fun update(c: CategoryEntity)
+
+    @Delete
+    suspend fun delete(c: CategoryEntity)
+
+    @Query("DELETE FROM categories WHERE parentId = :parentId")
+    suspend fun deleteChildren(parentId: Long)
+}
+
+@Dao
+interface ActivityDao {
+    @Query("SELECT * FROM activity ORDER BY at DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<ActivityEntity>>
+
+    @Insert
+    suspend fun insert(a: ActivityEntity): Long
+
+    @Query("DELETE FROM activity WHERE at < :before")
+    suspend fun prune(before: Long)
+}
+
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE products ADD COLUMN bizCategory TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE products ADD COLUMN subcategory TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE products ADD COLUMN uuid TEXT NOT NULL DEFAULT ''")
+        db.execSQL("UPDATE products SET uuid = lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(6))) WHERE uuid = ''")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `categories` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `parentId` INTEGER, `keywords` TEXT NOT NULL, `sort` INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `activity` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `at` INTEGER NOT NULL, `kind` TEXT NOT NULL, `message` TEXT NOT NULL, `productId` INTEGER)")
+    }
+}
+
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE sites ADD COLUMN phone TEXT NOT NULL DEFAULT ''")
@@ -239,9 +290,10 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
 @Database(
     entities = [
         ProductEntity::class, SourceEntity::class, PriceHistoryEntity::class, AlertEntity::class,
-        IdeaEntity::class, SiteEntity::class, OrderEntity::class, LeadEntity::class
+        IdeaEntity::class, SiteEntity::class, OrderEntity::class, LeadEntity::class,
+        CategoryEntity::class, ActivityEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class SaleDb : RoomDatabase() {
@@ -253,11 +305,13 @@ abstract class SaleDb : RoomDatabase() {
     abstract fun sites(): SiteDao
     abstract fun orders(): OrderDao
     abstract fun leads(): LeadDao
+    abstract fun categories(): CategoryDao
+    abstract fun activity(): ActivityDao
 
     companion object {
         fun build(context: Context): SaleDb =
             Room.databaseBuilder(context.applicationContext, SaleDb::class.java, "saleone.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

@@ -172,3 +172,32 @@ class FbOptionsTest {
         assertTrue("Appliances" in c && "Electronics & computers" in c && "Jewelry & Accessories" in c && "Books, Movies & Music" in c)
     }
 }
+
+class DealScoreTest {
+    @Test fun noDemandDataIsNotInvented() {
+        val r = com.saleone.domain.DealScore.score(9_000_00, 12_000_00, 2000, "", 0, 0)
+        assertTrue(!r.demandKnown)
+        assertEquals(0, r.parts.first { it.first == "Demand" }.second)
+    }
+
+    @Test fun betterDealScoresHigher() {
+        val good = com.saleone.domain.DealScore.score(7_000_00, 12_000_00, 2500, "2K sold", 5, 0).score
+        val weak = com.saleone.domain.DealScore.score(12_000_00, null, 300, "", 2, 4).score
+        assertTrue(good > weak)
+        assertTrue(good in 0..100 && weak in 0..100)
+    }
+}
+
+class CategoryIntelligenceTest {
+    @Test fun detectsSubcategory() {
+        var id = 1L
+        val all = mutableListOf<com.saleone.data.CategoryEntity>()
+        com.saleone.domain.DefaultCategories.tree.forEach { (parent, subs) ->
+            val pid = id++
+            all += com.saleone.data.CategoryEntity(id = pid, name = parent.first, keywords = parent.second)
+            subs.forEach { sub -> all += com.saleone.data.CategoryEntity(id = id++, name = sub.first, parentId = pid, keywords = sub.second) }
+        }
+        val m = com.saleone.domain.CategoryIntelligence.detect("Anex air fryer 5L", all)
+        assertTrue(m != null && m.parent == "Electronics")
+    }
+}

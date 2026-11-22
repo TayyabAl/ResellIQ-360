@@ -126,6 +126,17 @@ fun ListingsScreen(nav: NavHostController) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+        topBar = {
+            com.saleone.ui.FbTopBar(
+                title = tr("Products", "Products"),
+                actions = listOf(
+                    Triple(if (searching) Icons.Outlined.Close else Icons.Outlined.Search, "Search", { searching = !searching; if (!searching) query = "" }),
+                    Triple(Icons.AutoMirrored.Outlined.List, "All", { nav.navigate(Routes.PRODUCTS_ALL) }),
+                    Triple(Icons.Outlined.Notifications, "Alerts", { nav.navigate(Routes.ALERTS) })
+                ),
+                badgeOn = "Alerts", badge = unread
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { nav.navigate(Routes.wizard()) },
@@ -136,31 +147,14 @@ fun ListingsScreen(nav: NavHostController) {
     ) { pad ->
         LazyVerticalGrid(
             GridCells.Fixed(2),
-            Modifier.fillMaxSize().padding(pad).statusBarsPadding(),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 100.dp),
+            Modifier.fillMaxSize().padding(pad),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 100.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Header
             item(span = { GridItemSpan(2) }) {
                 Column(Modifier.animateContentSize()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-                        BrandLogo(36.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Wordmark(MaterialTheme.colorScheme.onBackground, accent = MaterialTheme.colorScheme.primary)
-                            Text(s.businessName.takeIf { it != "Sale One" } ?: tr("Marketplace listings", "Marketplace listings"),
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
-                            Icon(if (searching) Icons.Outlined.Close else Icons.Outlined.Search, "Search")
-                        }
-                        IconButton(onClick = { nav.navigate(Routes.ALERTS) }) {
-                            BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
-                                Icon(Icons.Outlined.Notifications, "Alerts")
-                            }
-                        }
-                    }
                     if (searching) {
                         OutlinedTextField(query, { query = it }, placeholder = { Text(tr("Search listings", "Listings search karein")) }, singleLine = true,
                             leadingIcon = { Icon(Icons.Outlined.Search, null) }, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp))

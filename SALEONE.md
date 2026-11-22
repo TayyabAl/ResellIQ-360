@@ -20,4 +20,23 @@ Not included by design: removing other stores' logos/watermarks from their image
 
 CI: `.github/workflows/saleone.yml` (logs on branch `ci-logs-saleone`).
 
-Prepared by Tayyab Shoukat
+Prepared by Tayyab Shoukat | Business Intelligence
+
+
+## Specification map (v1.1 — Round 1)
+
+| Spec module | Where in Sale One |
+|---|---|
+| Home dashboard | Home tab: KPI grid, attention list, best deals, recent discoveries, 6-month revenue, category & supplier performance, recent activity — all from the local database |
+| Discover | Discover tab: keyword → category intelligence → matching supplier websites (Shopify / Daraz adapters) → deal score; link → listing wizard; database search; recent searches |
+| Deal score | `domain/DealScore.kt` — discount 30, margin 25, demand 20, supplier 15, competition 10. Demand counts only when the website shows sold numbers |
+| Duplicate detection | `Repository.findDuplicates` — exact / probable / variant; wizard asks: open existing, add as supplier price, or create new |
+| Products studio | Products tab board (Draft → Ready → Live → Sold), listing wizard, product detail tabs |
+| FB listing builder | Wizard step 4 + FB Kit tab; description styles Professional / Sales-focused / Short |
+| Sales | Sales tab: leads, orders, COD, quick replies |
+| Manage | Catalogue Studio, Suppliers & websites, Category manager, Pricing / Business settings, Backup & restore, CSV export, Activity log, Help, About |
+| Offline-first | Room database (v3 migration adds categories, activity log, product category + permanent UUID) |
+
+Design notes: IDs stay `Long` with a permanent `uuid` column on products (safe for backups/sync); manual dependency container instead of Hilt to keep the APK small and fast on Redmi 9C.
+
+Next rounds: image versions & quality analysis, extended order/listing statuses and customers, COD reconciliation, deal-score settings, more tests.

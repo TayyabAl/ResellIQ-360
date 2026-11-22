@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -190,11 +191,9 @@ fun GradientCard(modifier: Modifier = Modifier, padding: Dp = 20.dp, content: @C
 @Composable
 fun SCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 14.dp, content: @Composable ColumnScope.() -> Unit) {
     val t = LocalSaleTheme.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(14.dp)
     val base = if (t.dark) modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f), shape)
-    else modifier.fillMaxWidth()
-        .shadow(4.dp, shape, ambientColor = t.primary.copy(alpha = 0.10f), spotColor = t.primary.copy(alpha = 0.16f))
-        .clip(shape)
+    else modifier.fillMaxWidth().clip(shape)
     Column(
         base
             .background(MaterialTheme.colorScheme.surfaceContainer)
@@ -363,16 +362,36 @@ fun BrandLogo(size: Dp = 44.dp, modifier: Modifier = Modifier) {
     Image(painterResource(R.drawable.logo_mark), contentDescription = "Sale One", modifier = modifier.size(size))
 }
 
-/** "Sale One" wordmark. */
+/** "sale one" wordmark — bold lowercase, like big social apps. */
 @Composable
-fun Wordmark(color: Color, size: TextUnit = 22.sp, accent: Color = Gold) {
-    Text(
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = color)) { append("Sale") }
-            withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = accent)) { append(" One") }
-        },
-        fontFamily = Poppins, fontSize = size, letterSpacing = (-0.3).sp
-    )
+fun Wordmark(color: Color, size: TextUnit = 26.sp, @Suppress("UNUSED_PARAMETER") accent: Color = color) {
+    Text("sale one", color = color, fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = size, letterSpacing = (-0.8).sp, maxLines = 1)
+}
+
+/** Facebook-style top bar: wordmark (or title) on the left, round grey icon buttons on the right. */
+@Composable
+fun FbTopBar(title: String? = null, actions: List<Triple<ImageVector, String, () -> Unit>> = emptyList(), badgeOn: String? = null, badge: Int = 0) {
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding().padding(start = 16.dp, end = 10.dp, top = 6.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.weight(1f)) {
+            if (title == null) Wordmark(MaterialTheme.colorScheme.primary)
+            else Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        actions.forEach { (icon, label, onClick) ->
+            Box(
+                Modifier.padding(start = 8.dp).size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable(onClick = onClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+                if (badgeOn == label && badge > 0) Box(
+                    Modifier.align(Alignment.TopEnd).size(16.dp).clip(CircleShape).background(Color(0xFFE41E3F)),
+                    contentAlignment = Alignment.Center
+                ) { Text(if (badge > 9) "9+" else "$badge", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+            }
+        }
+    }
 }
 
 /** Animated money counter for the wow factor on dashboards. */
