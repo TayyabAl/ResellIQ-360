@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ViewModule
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Inventory2
@@ -131,7 +132,7 @@ fun ListingsScreen(nav: NavHostController) {
                 title = tr("Products", "Products"),
                 actions = listOf(
                     Triple(if (searching) Icons.Outlined.Close else Icons.Outlined.Search, "Search", { searching = !searching; if (!searching) query = "" }),
-                    Triple(Icons.AutoMirrored.Outlined.List, "All", { nav.navigate(Routes.PRODUCTS_ALL) }),
+                    Triple(Icons.Outlined.ViewModule, "All", { nav.navigate(Routes.PRODUCTS_ALL) }),
                     Triple(Icons.Outlined.Notifications, "Alerts", { nav.navigate(Routes.ALERTS) })
                 ),
                 badgeOn = "Alerts", badge = unread
