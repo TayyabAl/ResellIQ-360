@@ -87,7 +87,7 @@ object GoalCoach {
         val listingsPerDay = if (ordersNeeded == 0) 1 else max(2, ceil(perDay * DEFAULT_LISTINGS_PER_ORDER_DAY).toInt())
 
         val daysPassed = (today - 1).coerceAtLeast(0) + 0.5
-        val projected = if (earned <= 0) 0 else (earned / daysPassed * dim).toLong()
+        val projected: Long = if (earned <= 0) 0L else (earned / daysPassed * dim).toLong()
         return GoalPlan(
             goal, earned, remaining, daysLeft, workDaysLeft, avg, profitIsEstimate, lpo, convEstimate,
             ordersNeeded, perDay, leadsPerDay, listingsPerDay, projected, projected >= goal || remaining == 0L, ordersThisMonth

@@ -59,21 +59,21 @@ object Trends {
         is FetchResult.Failure -> Result.failure(IllegalStateException(r.message))
     }
 
-    private fun Element.child(name: String): Element? = children().firstOrNull { it.tagName().equals(name, true) }
-    private fun Element.text(name: String): String = child(name)?.text()?.trim().orEmpty()
+    private fun Element.childNamed(name: String): Element? = children().firstOrNull { it.tagName().equals(name, true) }
+    private fun Element.childText(name: String): String = childNamed(name)?.text()?.trim().orEmpty()
 
     fun parse(xml: String): List<TrendItem> {
         val doc = Jsoup.parse(xml, "", Parser.xmlParser())
         return doc.getElementsByTag("item").map { item ->
-            val news = item.child("ht:news_item")
+            val news = item.childNamed("ht:news_item")
             TrendItem(
-                title = item.text("title"),
-                traffic = item.text("ht:approx_traffic"),
-                pubDate = item.text("pubDate"),
-                picture = item.text("ht:picture"),
-                newsTitle = news?.text("ht:news_item_title").orEmpty(),
-                newsUrl = news?.text("ht:news_item_url").orEmpty(),
-                newsSource = news?.text("ht:news_item_source").orEmpty()
+                title = item.childText("title"),
+                traffic = item.childText("ht:approx_traffic"),
+                pubDate = item.childText("pubDate"),
+                picture = item.childText("ht:picture"),
+                newsTitle = news?.childText("ht:news_item_title").orEmpty(),
+                newsUrl = news?.childText("ht:news_item_url").orEmpty(),
+                newsSource = news?.childText("ht:news_item_source").orEmpty()
             )
         }.filter { it.title.isNotBlank() }
     }
