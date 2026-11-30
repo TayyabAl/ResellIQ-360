@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +39,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -182,10 +184,16 @@ fun DiscoverScreen(nav: NavHostController) {
         }
     }
 
+    LaunchedEffect(sites.size) {
+        val k = app.pendingDiscover
+        if (k != null && sites.isNotEmpty()) { app.pendingDiscover = null; query = k; mode = Mode.WEB; runSearch(k) }
+    }
+
     val otherSites = sites.filter { it.enabled && it.platform == Platform.OTHER && it.searchUrl.contains("{q}") }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         FbTopBar(title = tr("Discover", "Discover"), actions = listOf(
+            Triple(Icons.Outlined.Whatshot, "Trends", { nav.navigate(Routes.TRENDS) }),
             Triple(Icons.Outlined.Storefront, "Websites", { nav.navigate(Routes.SITES) }),
             Triple(Icons.Outlined.Language, "Browser", { nav.navigate(Routes.browser("https://www.google.com")) })
         ))
@@ -247,6 +255,7 @@ fun DiscoverScreen(nav: NavHostController) {
                 item { SectionTitle(tr("Quick tools", "Quick tools")) }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        com.saleone.ui.ActionTile(Icons.Outlined.Whatshot, tr("Trends & ads", "Trends & ads"), Modifier.weight(1f)) { nav.navigate(Routes.TRENDS) }
                         com.saleone.ui.ActionTile(Icons.Outlined.Storefront, tr("Sale pages", "Sale pages"), Modifier.weight(1f)) { nav.navigate(Routes.RADAR) }
                         com.saleone.ui.ActionTile(Icons.Outlined.Language, tr("Website manager", "Website manager"), Modifier.weight(1f)) { nav.navigate(Routes.SITES) }
                     }

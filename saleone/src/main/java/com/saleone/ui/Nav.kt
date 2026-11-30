@@ -75,6 +75,10 @@ object Routes {
     const val CATEGORIES = "categories"
     const val BACKUP = "backup"
     const val ACTIVITY = "activity"
+    const val TRENDS = "trends"
+    const val GOAL = "goal"
+    /** Poster Studio for product pid (0 = blank). */
+    fun poster(pid: Long = 0) = "poster/$pid"
 
     /** New listing (pid = 0) or continue a draft. */
     fun wizard(pid: Long = 0, url: String = "") = "wizard/$pid?url=${Uri.encode(url)}"
@@ -175,6 +179,11 @@ fun AppRoot(sharedText: String?, openProduct: Long?, openSales: Boolean = false,
             composable(Routes.CATEGORIES) { com.saleone.ui.screens.CategoryManagerScreen(nav) }
             composable(Routes.BACKUP) { com.saleone.ui.screens.BackupScreen(nav) }
             composable(Routes.ACTIVITY) { com.saleone.ui.screens.ActivityScreen(nav) }
+            composable(Routes.TRENDS) { com.saleone.ui.screens.TrendsScreen(nav) }
+            composable(Routes.GOAL) { com.saleone.ui.screens.GoalScreen(nav) }
+            composable("poster/{pid}", arguments = listOf(navArgument("pid") { type = NavType.LongType })) {
+                com.saleone.ui.screens.PosterStudioScreen(nav, it.arguments?.getLong("pid") ?: 0L)
+            }
             composable(Routes.PROFIT) { com.saleone.ui.screens.ProfitScreen(nav) }
             composable(Routes.VIEWER) { com.saleone.ui.screens.ImageViewerScreen(nav) }
             composable("wizard/{pid}?url={url}", arguments = listOf(navArgument("pid") { type = NavType.LongType }, navArgument("url") { type = NavType.StringType; defaultValue = "" })) {

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -90,6 +91,7 @@ fun DashboardScreen(nav: NavHostController) {
     val orders by app.repo.orders().collectAsState(initial = emptyList())
     val ideas by app.repo.ideas().collectAsState(initial = emptyList())
     val activity by remember { app.repo.activity(8) }.collectAsState(initial = emptyList())
+    val leads by app.repo.leads().collectAsState(initial = emptyList())
     val unread by app.repo.unreadAlerts().collectAsState(initial = 0)
     val sitesList by app.repo.sites().collectAsState(initial = emptyList())
     val theme = LocalSaleTheme.current
@@ -103,7 +105,8 @@ fun DashboardScreen(nav: NavHostController) {
     val returned = orders.count { it.status == OrderStatus.RETURNED }
     val codPending = Insights.codPending(orders)
     val estProfit = orders.filter { Insights.isOpen(it) || (it.status == OrderStatus.DISPATCHED) }.sumOf { OrderMath.actualProfit(it) }
-    val month = Insights.monthProfit(orders)
+    val plan = remember(s, rows, orders, leads) { goalPlanFor(s, rows, orders, leads) }
+    val actions = todayActions(nav, plan, rows, orders, leads)
     val netAll = orders.filter { it.status == OrderStatus.DELIVERED || it.status == OrderStatus.RETURNED }.sumOf { OrderMath.actualProfit(it) }
     val attention = active.filter { Insights.lossRisk(it, s) || Insights.isStale(it, s) || stageOf(it) == Stage.DRAFT }.take(4)
     val bestDeals = ideas.map { it to TrendScore.score(it.price, it.oldPrice, it.soldInfo, 0, it.starred) }.sortedByDescending { it.second }.take(5)
@@ -127,24 +130,16 @@ fun DashboardScreen(nav: NavHostController) {
             actions = listOf(
                 Triple(Icons.Outlined.AddBox, "New", { nav.navigate(Routes.wizard()) }),
                 Triple(Icons.Outlined.Search, "Search", { nav.switchTab(Routes.DISCOVER) }),
+                Triple(Icons.Outlined.Whatshot, "Trends", { nav.navigate(Routes.TRENDS) }),
                 Triple(Icons.Outlined.Notifications, "Alerts", { nav.navigate(Routes.ALERTS) })
             ),
             badgeOn = "Alerts", badge = unread
         )
         LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                val on = theme.onGradient
-                GradientCard(padding = 18.dp) {
-                    Text(tr("Net profit this month", "Is mahine ka net profit"), color = on.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge)
-                    AnimatedMoney(month, MaterialTheme.typography.displaySmall, on)
-                    Spacer(Modifier.height(8.dp))
-                    val target = s.monthlyTarget.coerceAtLeast(1)
-                    LinearProgressIndicator(progress = { (month.toFloat() / target).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
-                        color = on, trackColor = on.copy(alpha = 0.25f))
-                    Spacer(Modifier.height(6.dp))
-                    Text(tr("Goal", "Target") + " ${money(target)} • " + Dates.format(System.currentTimeMillis(), "MMMM yyyy"),
-                        color = on.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
-                }
+            item { GoalCard(s, plan) { nav.navigate(Routes.GOAL) } }
+            if (actions.isNotEmpty()) {
+                item { SectionTitle(tr("Today's plan", "Aaj ka plan"), action = tr("Goal coach", "Goal coach"), onAction = { nav.navigate(Routes.GOAL) }) }
+                item { SCard { actions.take(4).forEach { TodayActionRow(it) } } }
             }
             // KPI grid (2 columns)
             items(kpis.chunked(2)) { pair ->

@@ -27,7 +27,10 @@ import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddBox
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Business
+import androidx.compose.material.icons.outlined.TrackChanges
+import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Delete
@@ -99,12 +102,15 @@ fun ManageScreen(nav: NavHostController) {
     val unread by app.repo.unreadAlerts().collectAsState(initial = 0)
     val shortcuts = listOf(
         MenuItem(Icons.Outlined.AddBox, tr("New listing", "Nayi listing"), "", Routes.wizard()),
-        MenuItem(Icons.Outlined.PhotoLibrary, tr("Gallery", "Gallery"), "", Routes.GALLERY),
+        MenuItem(Icons.Outlined.Brush, tr("Posters", "Posters"), "", Routes.poster(0)),
         MenuItem(Icons.Outlined.Insights, tr("Profit", "Profit"), "", Routes.PROFIT),
         MenuItem(Icons.Outlined.NotificationsNone, tr("Alerts", "Alerts") + if (unread > 0) " ($unread)" else "", "", Routes.ALERTS)
     )
     val groups = listOf(
         tr("Business", "Business") to listOf(
+            MenuItem(Icons.Outlined.TrackChanges, tr("Goal coach (\$${s.usdGoal}/month)", "Goal coach (\$${s.usdGoal}/mahina)"), tr("Daily plan to hit your income goal", "Income goal ke liye rozana plan"), Routes.GOAL),
+            MenuItem(Icons.Outlined.Whatshot, tr("Trends & Ads Library", "Trends & Ads Library"), tr("Google Trends Pakistan, FB Ads Library", "Google Trends Pakistan, FB Ads Library"), Routes.TRENDS),
+            MenuItem(Icons.Outlined.PhotoLibrary, tr("Gallery", "Gallery"), tr("All edited photos and posters", "Saari edit ki hui photos aur posters"), Routes.GALLERY),
             MenuItem(Icons.Outlined.MenuBook, tr("Catalogue Studio", "Catalogue Studio"), tr("PDF catalogue for customers", "Customers ke liye PDF catalogue"), Routes.CATALOGUE),
             MenuItem(Icons.Outlined.Storefront, tr("Suppliers & websites", "Suppliers & websites"), tr("Supplier database, sale pages, adapters", "Supplier database, sale pages"), Routes.SITES),
             MenuItem(Icons.Outlined.Category, tr("Category manager", "Category manager"), tr("Categories, subcategories and keywords", "Categories, subcategories aur keywords"), Routes.CATEGORIES),

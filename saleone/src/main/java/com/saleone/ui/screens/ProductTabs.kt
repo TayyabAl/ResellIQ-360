@@ -644,6 +644,9 @@ fun ImagesTab(nav: NavHostController, p: ProductEntity) {
             }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (selected.isEmpty()) "Edit studio — crop • AI background (main image)" else "Edit studio — selected image", maxLines = 1)
             }
+            androidx.compose.material3.FilledTonalButton(onClick = { nav.navigate(Routes.poster(p.id)) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                Text(com.saleone.ui.tr("Poster Studio — premium sale posters", "Poster Studio — premium sale posters"), maxLines = 1)
+            }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 item {
                     AssistChip(enabled = busy == null, onClick = {

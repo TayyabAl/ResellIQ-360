@@ -34,8 +34,17 @@ data class AppSettings(
     val uiLanguage: String = "EN",
     /** Monthly profit goal (paisa) */
     val monthlyTarget: Long = 10_000_000,
-    val posterBadge: String = "Mega Sale"
-)
+    val posterBadge: String = "Mega Sale",
+    /** Monthly profit goal in US dollars (whole dollars). */
+    val usdGoal: Int = 700,
+    /** Rupees per 1 USD, stored as paisa (Rs 280 = 28_000). Update in settings. */
+    val usdRate: Long = 28_000,
+    /** Days per month you plan to work. */
+    val workDays: Int = 26
+) {
+    /** The USD goal converted to paisa. */
+    val goalPaisa: Long get() = usdGoal.toLong() * usdRate
+}
 
 class SettingsStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("saleone_settings", Context.MODE_PRIVATE)
@@ -69,7 +78,10 @@ class SettingsStore(context: Context) {
             listingLanguage = prefs.getString("listingLanguage", d.listingLanguage) ?: d.listingLanguage,
             uiLanguage = prefs.getString("uiLanguage", d.uiLanguage) ?: d.uiLanguage,
             monthlyTarget = prefs.getLong("monthlyTarget", d.monthlyTarget),
-            posterBadge = prefs.getString("posterBadge", d.posterBadge) ?: d.posterBadge
+            posterBadge = prefs.getString("posterBadge", d.posterBadge) ?: d.posterBadge,
+            usdGoal = prefs.getInt("usdGoal", d.usdGoal),
+            usdRate = prefs.getLong("usdRate", d.usdRate),
+            workDays = prefs.getInt("workDays", d.workDays)
         )
     }
 
@@ -100,6 +112,9 @@ class SettingsStore(context: Context) {
             .putString("uiLanguage", s.uiLanguage)
             .putLong("monthlyTarget", s.monthlyTarget)
             .putString("posterBadge", s.posterBadge)
+            .putInt("usdGoal", s.usdGoal)
+            .putLong("usdRate", s.usdRate)
+            .putInt("workDays", s.workDays)
             .apply()
         _state.value = s
     }

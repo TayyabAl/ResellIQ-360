@@ -201,3 +201,59 @@ class CategoryIntelligenceTest {
         assertTrue(m != null && m.parent == "Electronics")
     }
 }
+
+class GoalCoachTest {
+    private val day = 24L * 60 * 60 * 1000
+
+    @Test fun noHistoryUsesFallbackAndFlagsEstimate() {
+        val p = com.saleone.domain.GoalCoach.plan(700L * 28_000, 26, emptyList(), emptyList(), fallbackProfit = 2_500_00)
+        assertTrue(p.profitIsEstimate && p.conversionIsEstimate)
+        assertEquals(0L, p.earned)
+        // Rs 196,000 goal / Rs 2,500 per order = 79 orders
+        assertEquals(79, p.ordersNeeded)
+        assertTrue(p.ordersPerDay > 0)
+    }
+
+    @Test fun usesRealHistoryWhenAvailable() {
+        val now = System.currentTimeMillis()
+        val orders = (1..4).map {
+            com.saleone.data.OrderEntity(id = it.toLong(), code = "ORD-$it", qty = 1, salePrice = 10_000_00, costPrice = 6_000_00,
+                status = com.saleone.data.OrderStatus.DELIVERED, createdAt = now - day, updatedAt = now - day)
+        }
+        val p = com.saleone.domain.GoalCoach.plan(1_000_000_00, 26, orders, emptyList(), fallbackProfit = 1, now = now)
+        assertTrue(!p.profitIsEstimate)
+        assertEquals(4_000_00L, p.avgProfitPerOrder)
+    }
+
+    @Test fun verdicts() {
+        val now = System.currentTimeMillis()
+        val leads = (1..3).map { com.saleone.data.LeadEntity(id = it.toLong(), name = "B$it", productId = 7) }
+        val hot = com.saleone.domain.GoalCoach.performance(7, now - 2 * day, emptyList(), leads, now)
+        assertEquals(com.saleone.domain.Verdict.HOT_NO_SALE, hot.verdict)
+        val cold = com.saleone.domain.GoalCoach.performance(8, now - 9 * day, emptyList(), leads, now)
+        assertEquals(com.saleone.domain.Verdict.NO_INTEREST, cold.verdict)
+    }
+}
+
+class TrendsParserTest {
+    @Test fun parsesGoogleTrendsRss() {
+        val xml = """<?xml version="1.0" encoding="UTF-8"?>
+            <rss xmlns:ht="https://trends.google.com/trending/rss" version="2.0"><channel>
+            <item><title>air fryer</title><ht:approx_traffic>2000+</ht:approx_traffic><pubDate>Mon, 30 Nov 2026 10:00:00 +0500</pubDate>
+            <ht:picture>https://example.com/a.jpg</ht:picture>
+            <ht:news_item><ht:news_item_title>Best air fryers</ht:news_item_title><ht:news_item_url>https://example.com/n</ht:news_item_url><ht:news_item_source>Dawn</ht:news_item_source></ht:news_item></item>
+            <item><title>cricket</title><ht:approx_traffic>20K+</ht:approx_traffic></item>
+            </channel></rss>"""
+        val items = com.saleone.core.net.Trends.parse(xml)
+        assertEquals(2, items.size)
+        assertEquals("air fryer", items[0].title)
+        assertEquals(2000, items[0].trafficValue)
+        assertEquals("Dawn", items[0].newsSource)
+        assertEquals(20000, items[1].trafficValue)
+    }
+
+    @Test fun buildsResearchUrls() {
+        assertTrue(com.saleone.core.net.Trends.adLibraryUrl("air fryer").contains("country=PK") )
+        assertTrue(com.saleone.core.net.Trends.exploreUrl("air fryer").contains("geo=PK"))
+    }
+}

@@ -500,6 +500,10 @@ private fun PublishStep(nav: NavHostController, product: ProductEntity?) {
     val images = p.imageList
 
     StepTitle(tr("Preview", "Preview"), tr("This is how buyers will see it on Marketplace.", "Buyers ko Marketplace par aise nazar aayegi."))
+    androidx.compose.material3.FilledTonalButton(onClick = { nav.navigate(Routes.poster(p.id)) }, modifier = Modifier.fillMaxWidth()) {
+        Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+        Text(tr("Make a premium poster (cover photo)", "Premium poster banayein (cover photo)"))
+    }
     // ---- FB-like preview card ----
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White).border(1.dp, Color(0xFFE4E6EB), RoundedCornerShape(20.dp))) {
         if (images.isNotEmpty()) {

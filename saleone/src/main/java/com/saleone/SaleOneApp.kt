@@ -32,6 +32,8 @@ class SaleOneApp : Application() {
 
     /** Which Sales sub-tab to open next (e.g. Leads from a follow-up notification). */
     @Volatile var pendingSalesTab: Int? = null
+    /** Keyword handed from Trends to Discover. */
+    @Volatile var pendingDiscover: String? = null
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
