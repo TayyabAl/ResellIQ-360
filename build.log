@@ -1,0 +1,132 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :saleone:preBuild UP-TO-DATE
+> Task :saleone:preDebugBuild UP-TO-DATE
+> Task :saleone:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :saleone:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :saleone:generateDebugBuildConfig UP-TO-DATE
+> Task :saleone:checkDebugAarMetadata UP-TO-DATE
+> Task :saleone:generateDebugResValues UP-TO-DATE
+> Task :saleone:mapDebugSourceSetPaths UP-TO-DATE
+> Task :saleone:generateDebugResources UP-TO-DATE
+> Task :saleone:mergeDebugResources UP-TO-DATE
+> Task :saleone:packageDebugResources UP-TO-DATE
+> Task :saleone:parseDebugLocalResources UP-TO-DATE
+> Task :saleone:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :saleone:extractDeepLinksDebug UP-TO-DATE
+> Task :saleone:processDebugMainManifest UP-TO-DATE
+> Task :saleone:processDebugManifest UP-TO-DATE
+> Task :saleone:processDebugManifestForPackage UP-TO-DATE
+> Task :saleone:processDebugResources UP-TO-DATE
+> Task :saleone:kspDebugKotlin UP-TO-DATE
+> Task :saleone:compileDebugKotlin UP-TO-DATE
+> Task :saleone:javaPreCompileDebug UP-TO-DATE
+> Task :saleone:compileDebugJavaWithJavac UP-TO-DATE
+> Task :saleone:mergeDebugShaders UP-TO-DATE
+> Task :saleone:compileDebugShaders NO-SOURCE
+> Task :saleone:generateDebugAssets UP-TO-DATE
+> Task :saleone:mergeDebugAssets UP-TO-DATE
+> Task :saleone:compressDebugAssets
+> Task :saleone:desugarDebugFileDependencies
+> Task :saleone:dexBuilderDebug
+> Task :saleone:processDebugJavaRes UP-TO-DATE
+> Task :saleone:mergeDebugGlobalSynthetics
+> Task :saleone:mergeDebugJniLibFolders
+> Task :saleone:checkDebugDuplicateClasses
+> Task :saleone:mergeDebugNativeLibs
+> Task :saleone:mergeLibDexDebug
+> Task :saleone:mergeDebugJavaResource
+
+> Task :saleone:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :saleone:mergeProjectDexDebug
+> Task :saleone:validateSigningDebug
+> Task :saleone:writeDebugAppMetadata
+> Task :saleone:writeDebugSigningConfigVersions
+> Task :saleone:preReleaseBuild UP-TO-DATE
+> Task :saleone:mergeReleaseJniLibFolders
+> Task :saleone:mergeReleaseNativeLibs
+> Task :saleone:buildKotlinToolingMetadata
+
+> Task :saleone:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :saleone:generateReleaseBuildConfig
+> Task :saleone:extractReleaseNativeSymbolTables
+> Task :saleone:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :saleone:generateReleaseResValues
+> Task :saleone:checkReleaseAarMetadata
+> Task :saleone:checkReleaseDuplicateClasses
+> Task :saleone:mapReleaseSourceSetPaths
+> Task :saleone:generateReleaseResources
+> Task :saleone:packageReleaseResources
+> Task :saleone:createReleaseCompatibleScreenManifests
+> Task :saleone:extractDeepLinksRelease
+> Task :saleone:processReleaseMainManifest
+> Task :saleone:processReleaseManifest
+> Task :saleone:processReleaseManifestForPackage
+> Task :saleone:javaPreCompileRelease
+> Task :saleone:mergeReleaseResources
+> Task :saleone:parseReleaseLocalResources
+> Task :saleone:mergeReleaseArtProfile
+> Task :saleone:extractProguardFiles
+> Task :saleone:mergeReleaseStartupProfile
+> Task :saleone:mergeReleaseShaders
+> Task :saleone:compileReleaseShaders NO-SOURCE
+> Task :saleone:generateReleaseAssets UP-TO-DATE
+> Task :saleone:mergeReleaseAssets
+> Task :saleone:compressReleaseAssets
+> Task :saleone:extractReleaseVersionControlInfo
+> Task :saleone:collectReleaseDependencies
+> Task :saleone:sdkReleaseDependencyData
+> Task :saleone:validateSigningRelease
+> Task :saleone:writeReleaseAppMetadata
+> Task :saleone:writeReleaseSigningConfigVersions
+> Task :saleone:processReleaseResources
+> Task :saleone:convertLinkedResourcesToProtoRelease
+> Task :saleone:mergeExtDexDebug
+> Task :saleone:packageDebug
+> Task :saleone:createDebugApkListingFileRedirect
+> Task :saleone:assembleDebug
+> Task :saleone:kspReleaseKotlin
+> Task :saleone:compileReleaseKotlin
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/data/Repository.kt:256:24 Condition is always 'true'.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DashboardScreen.kt:123:69 'val Icons.Outlined.Undo: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Undo.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DashboardScreen.kt:124:87 'val Icons.Outlined.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingUp.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DashboardScreen.kt:368:33 'val Icons.Outlined.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingUp.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DiscoverScreen.kt:263:66 'val Icons.Outlined.LibraryBooks: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.LibraryBooks.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DiscoverScreen.kt:310:57 'val Icons.Outlined.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.OpenInNew.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DiscoverScreen.kt:381:64 'val Icons.Outlined.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.OpenInNew.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/GoalScreen.kt:113:54 'val Icons.Outlined.TrendingDown: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingDown.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/HomeScreen.kt:149:78 'val Icons.Outlined.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingUp.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/HomeScreen.kt:150:80 'val Icons.Outlined.TrendingDown: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingDown.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ListingWizardScreen.kt:607:29 'val Icons.Outlined.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.OpenInNew.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ListingsScreen.kt:174:58 'val Icons.Outlined.TrendingDown: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingDown.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ManageScreens.kt:119:37 'val Icons.Outlined.LibraryBooks: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.LibraryBooks.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ManageScreens.kt:128:37 'val Icons.Outlined.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.MenuBook.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ManageScreens.kt:131:37 'val Icons.Outlined.ViewList: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.ViewList.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/MoreScreens.kt:120:69 'val Icons.Outlined.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.MenuBook.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/MoreScreens.kt:126:69 'val Icons.Outlined.HelpOutline: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.HelpOutline.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/OrdersScreen.kt:99:152 'val Icons.Outlined.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingUp.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ProductTabs.kt:351:31 Condition is always 'true'.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/SalesScreen.kt:393:126 'val Icons.Outlined.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.ReceiptLong.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/SalesScreen.kt:394:132 'val Icons.Outlined.Undo: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Undo.
+
+> Task :saleone:compileReleaseJavaWithJavac
+> Task :saleone:mergeReleaseGeneratedProguardFiles
+> Task :saleone:processReleaseJavaRes
+> Task :saleone:mergeReleaseJavaResource
+> Task :saleone:expandReleaseArtProfileWildcards
+> Task :saleone:minifyReleaseWithR8
+> Task :saleone:compileReleaseArtProfile
+> Task :saleone:shrinkReleaseRes
+> Task :saleone:convertShrunkResourcesToBinaryRelease
+> Task :saleone:optimizeReleaseResources
+> Task :saleone:packageRelease
+> Task :saleone:createReleaseApkListingFileRedirect
+> Task :saleone:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1796117543211.json
+
+BUILD SUCCESSFUL in 3m 9s
+86 actionable tasks: 65 executed, 21 up-to-date

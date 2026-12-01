@@ -1,0 +1,14 @@
+saleone/build/outputs/apk/debug/:
+total 67788
+drwxr-xr-x 2 runner runner     4096 Dec  1 09:32 .
+drwxr-xr-x 4 runner runner     4096 Dec  1 09:35 ..
+-rw-r--r-- 1 runner runner      420 Dec  1 09:32 output-metadata.json
+-rw-r--r-- 1 runner runner 69400614 Dec  1 09:32 saleone-debug.apk
+
+saleone/build/outputs/apk/release/:
+total 6136
+drwxr-xr-x 3 runner runner    4096 Dec  1 09:35 .
+drwxr-xr-x 4 runner runner    4096 Dec  1 09:35 ..
+drwxr-xr-x 4 runner runner    4096 Dec  1 09:35 baselineProfiles
+-rw-r--r-- 1 runner runner     722 Dec  1 09:35 output-metadata.json
+-rw-r--r-- 1 runner runner 6265254 Dec  1 09:35 saleone-release.apk

@@ -1,0 +1,65 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :saleone:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :saleone:preBuild UP-TO-DATE
+> Task :saleone:preDebugBuild UP-TO-DATE
+> Task :saleone:generateDebugBuildConfig
+> Task :saleone:generateDebugResValues
+> Task :saleone:checkDebugAarMetadata
+> Task :saleone:mapDebugSourceSetPaths
+> Task :saleone:generateDebugResources
+> Task :saleone:packageDebugResources
+> Task :saleone:createDebugCompatibleScreenManifests
+> Task :saleone:extractDeepLinksDebug
+> Task :saleone:parseDebugLocalResources
+> Task :saleone:mergeDebugResources
+> Task :saleone:processDebugMainManifest
+> Task :saleone:processDebugManifest
+> Task :saleone:processDebugManifestForPackage
+> Task :saleone:javaPreCompileDebug
+> Task :saleone:preDebugUnitTestBuild UP-TO-DATE
+> Task :saleone:javaPreCompileDebugUnitTest
+> Task :saleone:mergeDebugShaders
+> Task :saleone:compileDebugShaders NO-SOURCE
+> Task :saleone:generateDebugAssets UP-TO-DATE
+> Task :saleone:mergeDebugAssets
+> Task :saleone:processDebugResources
+> Task :saleone:packageDebugUnitTestForUnitTest
+> Task :saleone:generateDebugUnitTestConfig
+> Task :saleone:kspDebugKotlin
+> Task :saleone:compileDebugKotlin
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/data/Repository.kt:256:24 Condition is always 'true'.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DashboardScreen.kt:123:69 'val Icons.Outlined.Undo: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Undo.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DashboardScreen.kt:124:87 'val Icons.Outlined.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingUp.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DashboardScreen.kt:368:33 'val Icons.Outlined.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingUp.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DiscoverScreen.kt:263:66 'val Icons.Outlined.LibraryBooks: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.LibraryBooks.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DiscoverScreen.kt:310:57 'val Icons.Outlined.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.OpenInNew.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/DiscoverScreen.kt:381:64 'val Icons.Outlined.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.OpenInNew.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/GoalScreen.kt:113:54 'val Icons.Outlined.TrendingDown: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingDown.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/HomeScreen.kt:149:78 'val Icons.Outlined.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingUp.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/HomeScreen.kt:150:80 'val Icons.Outlined.TrendingDown: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingDown.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ListingWizardScreen.kt:607:29 'val Icons.Outlined.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.OpenInNew.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ListingsScreen.kt:174:58 'val Icons.Outlined.TrendingDown: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingDown.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ManageScreens.kt:119:37 'val Icons.Outlined.LibraryBooks: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.LibraryBooks.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ManageScreens.kt:128:37 'val Icons.Outlined.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.MenuBook.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ManageScreens.kt:131:37 'val Icons.Outlined.ViewList: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.ViewList.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/MoreScreens.kt:120:69 'val Icons.Outlined.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.MenuBook.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/MoreScreens.kt:126:69 'val Icons.Outlined.HelpOutline: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.HelpOutline.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/OrdersScreen.kt:99:152 'val Icons.Outlined.TrendingUp: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.TrendingUp.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/ProductTabs.kt:351:31 Condition is always 'true'.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/SalesScreen.kt:393:126 'val Icons.Outlined.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.ReceiptLong.
+w: file:///home/runner/work/ResellIQ-360/ResellIQ-360/saleone/src/main/java/com/saleone/ui/screens/SalesScreen.kt:394:132 'val Icons.Outlined.Undo: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Undo.
+
+> Task :saleone:compileDebugJavaWithJavac
+> Task :saleone:processDebugJavaRes
+> Task :saleone:bundleDebugClassesToRuntimeJar
+> Task :saleone:bundleDebugClassesToCompileJar
+> Task :saleone:kspDebugUnitTestKotlin
+> Task :saleone:compileDebugUnitTestKotlin
+> Task :saleone:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :saleone:processDebugUnitTestJavaRes
+> Task :saleone:testDebugUnitTest
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796117469475.json
+
+BUILD SUCCESSFUL in 1m 15s
+30 actionable tasks: 30 executed
