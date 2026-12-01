@@ -29,6 +29,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Image helpers sized for low-RAM phones (Redmi 9C): everything is decoded down-sampled. */
+const val CANVA_PACKAGE = "com.canva.editor"
+
 class ImageTools(private val context: Context) {
 
     private val cacheDir: File get() = File(context.cacheDir, "img").apply { mkdirs() }
@@ -325,6 +327,39 @@ class ImageTools(private val context: Context) {
         if (text != null) i.putExtra(Intent.EXTRA_TEXT, text)
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         return Intent.createChooser(i, "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /**
+     * Opens an image directly in the Canva app for further editing.
+     * Returns false when Canva is not installed (caller can open the Play Store).
+     */
+    fun openInCanva(file: File): Boolean {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = if (file.extension.equals("png", true)) "image/png" else "image/jpeg"
+            putExtra(Intent.EXTRA_STREAM, shareUri(file))
+            setPackage(CANVA_PACKAGE)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try { context.startActivity(send); true } catch (e: android.content.ActivityNotFoundException) { false }
+    }
+
+    fun canvaStoreIntent(): Intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$CANVA_PACKAGE"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** Saves a video into Movies/SaleOne so Facebook / WhatsApp can pick it. */
+    fun videoToGallery(file: File, folder: String = "SaleOne"): Uri? {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
+            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+            put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/" + folder)
+            put(MediaStore.Video.Media.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+        resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
+        values.clear(); values.put(MediaStore.Video.Media.IS_PENDING, 0)
+        resolver.update(uri, values, null, null)
+        return uri
     }
 
     /** Only old catalogue PDFs are temporary — studio images are product images and must stay. */

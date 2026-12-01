@@ -77,6 +77,10 @@ object Routes {
     const val ACTIVITY = "activity"
     const val TRENDS = "trends"
     const val GOAL = "goal"
+    const val WHATSAPP = "whatsapp"
+    const val CUSTOMERS = "customers"
+    const val REPORT = "report"
+    fun reel(pid: Long) = "reel/$pid"
     /** Poster Studio for product pid (0 = blank). */
     fun poster(pid: Long = 0) = "poster/$pid"
 
@@ -123,6 +127,9 @@ fun AppRoot(sharedText: String?, openProduct: Long?, openSales: Boolean = false,
     }
     LaunchedEffect(openSales) {
         if (openSales) { app.pendingSalesTab = 0; nav.switchTab(Routes.ORDERS); onConsumed() }
+    }
+    LaunchedEffect(app.pendingRoute) {
+        app.pendingRoute?.let { r -> app.pendingRoute = null; nav.navigate(r) }
     }
     LaunchedEffect(openProduct) {
         if (openProduct != null && openProduct > 0) { nav.navigate(Routes.product(openProduct)); onConsumed() }
@@ -181,6 +188,12 @@ fun AppRoot(sharedText: String?, openProduct: Long?, openSales: Boolean = false,
             composable(Routes.ACTIVITY) { com.saleone.ui.screens.ActivityScreen(nav) }
             composable(Routes.TRENDS) { com.saleone.ui.screens.TrendsScreen(nav) }
             composable(Routes.GOAL) { com.saleone.ui.screens.GoalScreen(nav) }
+            composable(Routes.WHATSAPP) { com.saleone.ui.screens.WhatsAppKitScreen(nav) }
+            composable(Routes.CUSTOMERS) { com.saleone.ui.screens.CustomersScreen(nav) }
+            composable(Routes.REPORT) { com.saleone.ui.screens.ReportScreen(nav) }
+            composable("reel/{pid}", arguments = listOf(navArgument("pid") { type = NavType.LongType })) {
+                com.saleone.ui.screens.ReelScreen(nav, it.arguments?.getLong("pid") ?: 0L)
+            }
             composable("poster/{pid}", arguments = listOf(navArgument("pid") { type = NavType.LongType })) {
                 com.saleone.ui.screens.PosterStudioScreen(nav, it.arguments?.getLong("pid") ?: 0L)
             }

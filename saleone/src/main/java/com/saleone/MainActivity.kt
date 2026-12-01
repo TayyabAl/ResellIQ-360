@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
         val pid = intent.getLongExtra(Notifier.EXTRA_PRODUCT, 0L)
         if (pid > 0) openProduct = pid
         if (intent.getBooleanExtra("openSales", false)) openSales = true
+        if (intent.getBooleanExtra("openGoal", false)) (application as SaleOneApp).pendingRoute = com.saleone.ui.Routes.GOAL
         if (intent.action == Intent.ACTION_SEND) {
             sharedText = listOfNotNull(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getStringExtra(Intent.EXTRA_TEXT)).joinToString("\n").ifBlank { null }
         }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -96,6 +97,16 @@ fun ImageViewerScreen(nav: NavHostController) {
                     else {
                         val out = withContext(Dispatchers.IO) { File(app.images.outDir, "share_" + f.name.substringBefore('.') + ".jpg").also { f.copyTo(it, overwrite = true) } }
                         ctx.startActivity(app.images.shareIntent(listOf(out), "image/*"))
+                    }
+                }
+            }
+            ViewerAction(Icons.Outlined.Palette, "Canva") {
+                scope.launch {
+                    val f = withContext(Dispatchers.IO) { localFile(ref) }
+                    if (f == null) ctx.toast("Image not available offline")
+                    else {
+                        val out = withContext(Dispatchers.IO) { File(app.images.outDir, "canva_" + f.name.substringBefore('.') + ".jpg").also { f.copyTo(it, overwrite = true) } }
+                        if (!app.images.openInCanva(out)) { ctx.toast("Canva install nahi — Play Store"); ctx.startActivity(app.images.canvaStoreIntent()) }
                     }
                 }
             }

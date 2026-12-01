@@ -28,6 +28,9 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddBox
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.Assessment
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.outlined.Whatshot
@@ -109,6 +112,9 @@ fun ManageScreen(nav: NavHostController) {
     val groups = listOf(
         tr("Business", "Business") to listOf(
             MenuItem(Icons.Outlined.TrackChanges, tr("Goal coach (\$${s.usdGoal}/month)", "Goal coach (\$${s.usdGoal}/mahina)"), tr("Daily plan to hit your income goal", "Income goal ke liye rozana plan"), Routes.GOAL),
+            MenuItem(Icons.Outlined.Assessment, tr("Weekly CEO report", "Haftawar CEO report"), tr("Profit, orders, top products — PDF", "Profit, orders, behtareen products — PDF"), Routes.REPORT),
+            MenuItem(Icons.Outlined.Groups, tr("Customers", "Customers"), tr("Repeat buyers, call or WhatsApp", "Dobara khareedne wale, call ya WhatsApp"), Routes.CUSTOMERS),
+            MenuItem(Icons.Outlined.Forum, tr("WhatsApp sales kit", "WhatsApp sales kit"), tr("Deals broadcast and ready replies", "Deals bhejein aur tayyar jawab"), Routes.WHATSAPP),
             MenuItem(Icons.Outlined.Whatshot, tr("Trends & Ads Library", "Trends & Ads Library"), tr("Google Trends Pakistan, FB Ads Library", "Google Trends Pakistan, FB Ads Library"), Routes.TRENDS),
             MenuItem(Icons.Outlined.PhotoLibrary, tr("Gallery", "Gallery"), tr("All edited photos and posters", "Saari edit ki hui photos aur posters"), Routes.GALLERY),
             MenuItem(Icons.Outlined.MenuBook, tr("Catalogue Studio", "Catalogue Studio"), tr("PDF catalogue for customers", "Customers ke liye PDF catalogue"), Routes.CATALOGUE),

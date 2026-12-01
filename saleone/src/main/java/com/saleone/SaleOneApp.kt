@@ -1,5 +1,8 @@
 package com.saleone
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
 import android.app.Application
 import com.saleone.core.net.ExtractedProduct
 import com.saleone.data.Repository
@@ -34,6 +37,8 @@ class SaleOneApp : Application() {
     @Volatile var pendingSalesTab: Int? = null
     /** Keyword handed from Trends to Discover. */
     @Volatile var pendingDiscover: String? = null
+    /** Screen to open from a notification (observed by the navigation). */
+    var pendingRoute by androidx.compose.runtime.mutableStateOf<String?>(null)
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -47,6 +52,7 @@ class SaleOneApp : Application() {
         scenes = com.saleone.media.SceneRenderer(this)
         Notifier.ensureChannel(this)
         PriceWatchWorker.schedule(this, settings.current.watchHours, replace = false)
+        com.saleone.work.DailyPlanWorker.schedule(this, settings.current.dailyHour, replace = false)
         scope.launch {
             runCatching { repo.ensureDefaultSites() }
             runCatching { repo.ensureDefaultCategories() }

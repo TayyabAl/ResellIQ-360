@@ -257,3 +257,30 @@ class TrendsParserTest {
         assertTrue(com.saleone.core.net.Trends.exploreUrl("air fryer").contains("geo=PK"))
     }
 }
+
+class ReportsTest {
+    private fun order(id: Long, phone: String, name: String, status: String, sale: Long = 10_000_00) =
+        com.saleone.data.OrderEntity(id = id, code = "ORD-$id", phone = phone, customerName = name, qty = 1, salePrice = sale, costPrice = 7_000_00, status = status)
+
+    @Test fun groupsCustomersByPhone() {
+        val orders = listOf(
+            order(1, "0300-1234567", "Ali", com.saleone.data.OrderStatus.DELIVERED),
+            order(2, "+92 300 1234567", "Ali Khan", com.saleone.data.OrderStatus.DELIVERED),
+            order(3, "0333-0000000", "Sara", com.saleone.data.OrderStatus.PENDING)
+        )
+        val c = com.saleone.domain.Reports.customers(orders)
+        assertEquals(2, c.size)
+        val ali = c.first()
+        assertTrue(ali.repeat)
+        assertEquals(20_000_00L, ali.spent)
+    }
+
+    @Test fun weekStats() {
+        val orders = listOf(order(1, "1", "A", com.saleone.data.OrderStatus.DELIVERED), order(2, "2", "B", com.saleone.data.OrderStatus.RETURNED))
+        val r = com.saleone.domain.Reports.week(orders, emptyList(), emptyList())
+        assertEquals(1, r.now.delivered)
+        assertEquals(50, r.now.returnRatePct)
+        assertEquals("new", com.saleone.domain.Reports.change(5, 0))
+        assertEquals("+50%", com.saleone.domain.Reports.change(150, 100))
+    }
+}

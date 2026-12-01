@@ -115,7 +115,7 @@ fun todayActions(nav: NavHostController, plan: GoalPlan, rows: List<ProductRow>,
         if (stale > 0) add(TodayAction(Icons.Outlined.Refresh, t("Repost $stale old listing(s)", "$stale purani listings repost karein"), t("Fresh listings show higher on Marketplace.", "Nayi listings Marketplace par upar aati hain."), primary) { nav.switchTab(Routes.PRODUCTS) })
         if (drafts > 0) add(TodayAction(Icons.Outlined.EditNote, t("Finish $drafts draft(s)", "$drafts drafts mukammal karein"), t("A draft cannot sell.", "Draft bik nahi sakta."), primary) { nav.switchTab(Routes.PRODUCTS) })
         if (cod > 0) add(TodayAction(Icons.Outlined.Payments, t("Collect ${money(cod)} COD", "${money(cod)} COD wasool karein"), t("Check with your courier.", "Courier se check karein."), Positive) { app.pendingSalesTab = 1; nav.switchTab(Routes.ORDERS) })
-        if (active.any { stageOf(it) == Stage.LIVE }) add(TodayAction(Icons.Outlined.Share, t("Share today's deals on WhatsApp status", "Aaj ki deals WhatsApp status par lagayein"), t("Free reach to people who already know you.", "Jaanne walon tak muft pohanch."), Positive) { nav.navigate(Routes.CATALOGUE) })
+        if (active.any { stageOf(it) == Stage.LIVE }) add(TodayAction(Icons.Outlined.Share, t("Share today's deals on WhatsApp status", "Aaj ki deals WhatsApp status par lagayein"), t("Free reach to people who already know you.", "Jaanne walon tak muft pohanch."), Positive) { nav.navigate(Routes.WHATSAPP) })
     }
 }
 
@@ -193,6 +193,34 @@ fun GoalScreen(nav: NavHostController) {
     }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { GoalCard(s, plan) }
+            item {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                SCard(padding = 12.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("Morning plan notification", "Subah ka plan notification"), style = MaterialTheme.typography.titleSmall)
+                            Text(if (s.dailyHour >= 0) tr("Every day at ${s.dailyHour}:00", "Roz ${s.dailyHour}:00 baje") else tr("Off", "Band"),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (s.dailyHour >= 0) {
+                            TextButton(onClick = {
+                                val h = if (s.dailyHour >= 11) 7 else s.dailyHour + 1
+                                app.settings.update { it.copy(dailyHour = h) }
+                                com.saleone.work.DailyPlanWorker.schedule(ctx, h, replace = true)
+                            }) { Text(tr("Change time", "Waqt badlein")) }
+                        }
+                        androidx.compose.material3.Switch(checked = s.dailyHour >= 0, onCheckedChange = { on ->
+                            val h = if (on) 9 else -1
+                            app.settings.update { it.copy(dailyHour = h) }
+                            com.saleone.work.DailyPlanWorker.schedule(ctx, h, replace = true)
+                        })
+                    }
+                    TextButton(onClick = {
+                        val lines = actions.take(5).joinToString("\n") { "• " + it.title }
+                        com.saleone.work.DailyPlanWorker.show(ctx, tr0(s.uiLanguage, "Today's plan", "Aaj ka plan"), lines)
+                    }) { Text(tr("Send a test notification", "Test notification bhejein")) }
+                }
+            }
             item {
                 SCard {
                     Text(tr("The maths", "Hisaab"), style = MaterialTheme.typography.titleSmall)
@@ -278,3 +306,5 @@ private fun MathRow(label: String, value: String, estimate: Boolean) {
         Text(value, style = MaterialTheme.typography.titleSmall)
     }
 }
+
+private fun tr0(lang: String, en: String, ur: String) = if (lang == "UR") ur else en

@@ -217,9 +217,18 @@ fun PosterStudioScreen(nav: NavHostController, pid: Long) {
             IconButton(onClick = {
                 scope.launch {
                     val f = export() ?: return@launch
-                    ctx.startActivity(android.content.Intent.createChooser(app.images.shareIntent(listOf(f), "image/jpeg"), "Share poster"))
+                    ctx.startActivity(app.images.shareIntent(listOf(f), "image/jpeg"))
                 }
             }) { Icon(Icons.Outlined.Share, "Share", tint = Color.White) }
+            TextButton(onClick = {
+                scope.launch {
+                    val f = export() ?: return@launch
+                    if (!app.images.openInCanva(f)) {
+                        ctx.toast(tr0(s.uiLanguage, "Canva is not installed — opening Play Store", "Canva install nahi — Play Store khul raha hai"))
+                        ctx.startActivity(app.images.canvaStoreIntent())
+                    }
+                }
+            }) { Text("Canva", color = Color(0xFF00C4CC), fontWeight = FontWeight.Bold) }
             Button(onClick = {
                 scope.launch {
                     val f = export() ?: return@launch

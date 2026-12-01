@@ -40,7 +40,9 @@ data class AppSettings(
     /** Rupees per 1 USD, stored as paisa (Rs 280 = 28_000). Update in settings. */
     val usdRate: Long = 28_000,
     /** Days per month you plan to work. */
-    val workDays: Int = 26
+    val workDays: Int = 26,
+    /** Hour for the morning plan notification (0-23), or -1 = off. */
+    val dailyHour: Int = 9
 ) {
     /** The USD goal converted to paisa. */
     val goalPaisa: Long get() = usdGoal.toLong() * usdRate
@@ -81,7 +83,8 @@ class SettingsStore(context: Context) {
             posterBadge = prefs.getString("posterBadge", d.posterBadge) ?: d.posterBadge,
             usdGoal = prefs.getInt("usdGoal", d.usdGoal),
             usdRate = prefs.getLong("usdRate", d.usdRate),
-            workDays = prefs.getInt("workDays", d.workDays)
+            workDays = prefs.getInt("workDays", d.workDays),
+            dailyHour = prefs.getInt("dailyHour", d.dailyHour)
         )
     }
 
@@ -115,6 +118,7 @@ class SettingsStore(context: Context) {
             .putInt("usdGoal", s.usdGoal)
             .putLong("usdRate", s.usdRate)
             .putInt("workDays", s.workDays)
+            .putInt("dailyHour", s.dailyHour)
             .apply()
         _state.value = s
     }

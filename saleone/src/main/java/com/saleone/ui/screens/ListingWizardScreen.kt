@@ -504,6 +504,9 @@ private fun PublishStep(nav: NavHostController, product: ProductEntity?) {
         Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
         Text(tr("Make a premium poster (cover photo)", "Premium poster banayein (cover photo)"))
     }
+    androidx.compose.material3.OutlinedButton(onClick = { nav.navigate(Routes.reel(p.id)) }, modifier = Modifier.fillMaxWidth()) {
+        Text(tr("Make a video reel", "Video reel banayein"))
+    }
     // ---- FB-like preview card ----
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White).border(1.dp, Color(0xFFE4E6EB), RoundedCornerShape(20.dp))) {
         if (images.isNotEmpty()) {
