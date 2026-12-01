@@ -41,11 +41,12 @@ data class Customer(
 object Reports {
     private const val DAY = 24L * 60 * 60 * 1000
 
+    /** [from]..[to] inclusive. */
     fun stats(orders: List<OrderEntity>, leads: List<LeadEntity>, from: Long, to: Long): PeriodStats {
-        val created = orders.filter { it.createdAt in from until to }
-        val closed = orders.filter { it.updatedAt in from until to }
+        val created = orders.filter { it.createdAt in from..to }
+        val closed = orders.filter { it.updatedAt in from..to }
         val delivered = closed.filter { it.status == OrderStatus.DELIVERED }
-        val l = leads.filter { it.createdAt in from until to }
+        val l = leads.filter { it.createdAt in from..to }
         return PeriodStats(
             revenue = delivered.sumOf { OrderMath.codDue(it) },
             profit = closed.filter { it.status == OrderStatus.DELIVERED || it.status == OrderStatus.RETURNED }.sumOf { OrderMath.actualProfit(it) },
@@ -61,14 +62,14 @@ object Reports {
     fun week(orders: List<OrderEntity>, leads: List<LeadEntity>, productCreated: List<Long>, now: Long = System.currentTimeMillis(), days: Int = 7): WeekReport {
         val from = now - days * DAY
         val prevFrom = from - days * DAY
-        val closed = orders.filter { it.updatedAt in from until now && (it.status == OrderStatus.DELIVERED || it.status == OrderStatus.RETURNED) }
+        val closed = orders.filter { it.updatedAt in from..now && (it.status == OrderStatus.DELIVERED || it.status == OrderStatus.RETURNED) }
         val top = closed.groupBy { it.title.ifBlank { it.sku } }
             .map { (t, list) -> TopProduct(t, list.size, list.sumOf { OrderMath.actualProfit(it) }) }
             .sortedByDescending { it.profit }.take(5)
         val codPending = orders.filter { (it.status == OrderStatus.DELIVERED || it.status == OrderStatus.DISPATCHED) && it.codStatus != com.saleone.data.CodStatus.RECEIVED }
             .sumOf { OrderMath.codDue(it) }
-        return WeekReport(from, now, stats(orders, leads, from, now), stats(orders, leads, prevFrom, from), codPending, top,
-            productCreated.count { it in from until now })
+        return WeekReport(from, now, stats(orders, leads, from, now), stats(orders, leads, prevFrom, from - 1), codPending, top,
+            productCreated.count { it in from..now })
     }
 
     private fun phoneKey(p: String): String = p.filter { it.isDigit() }.let { if (it.startsWith("92")) "0" + it.drop(2) else it }
