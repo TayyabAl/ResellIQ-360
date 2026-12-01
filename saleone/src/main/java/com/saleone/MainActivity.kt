@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
         if (pid > 0) openProduct = pid
         if (intent.getBooleanExtra("openSales", false)) openSales = true
         if (intent.getBooleanExtra("openGoal", false)) (application as SaleOneApp).pendingRoute = com.saleone.ui.Routes.GOAL
+        intent.getStringExtra("openRoute")?.let { (application as SaleOneApp).pendingRoute = it }
         if (intent.action == Intent.ACTION_SEND) {
             sharedText = listOfNotNull(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getStringExtra(Intent.EXTRA_TEXT)).joinToString("\n").ifBlank { null }
         }

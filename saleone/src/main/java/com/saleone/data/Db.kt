@@ -288,9 +288,10 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     entities = [
         ProductEntity::class, SourceEntity::class, PriceHistoryEntity::class, AlertEntity::class,
         IdeaEntity::class, SiteEntity::class, OrderEntity::class, LeadEntity::class,
-        CategoryEntity::class, ActivityEntity::class
+        CategoryEntity::class, ActivityEntity::class,
+        IntelItem::class, IntelPrice::class, IntelEvent::class, AdEntity::class, PosterRecord::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class SaleDb : RoomDatabase() {
@@ -304,11 +305,14 @@ abstract class SaleDb : RoomDatabase() {
     abstract fun leads(): LeadDao
     abstract fun categories(): CategoryDao
     abstract fun activity(): ActivityDao
+    abstract fun intel(): IntelDao
+    abstract fun ads(): AdDao
+    abstract fun posters(): PosterDao
 
     companion object {
         fun build(context: Context): SaleDb =
             Room.databaseBuilder(context.applicationContext, SaleDb::class.java, "saleone.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

@@ -141,6 +141,7 @@ fun CompareTab(nav: NavHostController, p: ProductEntity, sources: List<SourceEnt
             }, enabled = !checking && sources.any { it.url.isNotBlank() }) { Text(if (checking) "Checking…" else "Price check") }
         }
         if (checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+        MarketPricesCard(p)
 
         sources.forEach { src ->
             SourceCard(src, cheapest, onOpen = { if (src.url.isNotBlank()) nav.navigate(Routes.browser(src.url, "source", p.id)) },

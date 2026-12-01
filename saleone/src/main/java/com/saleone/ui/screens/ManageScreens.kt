@@ -29,6 +29,9 @@ import androidx.compose.material.icons.outlined.AddBox
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Assessment
+import androidx.compose.material.icons.outlined.Radar
+import androidx.compose.material.icons.outlined.LibraryBooks
+import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Business
@@ -112,6 +115,11 @@ fun ManageScreen(nav: NavHostController) {
     val groups = listOf(
         tr("Business", "Business") to listOf(
             MenuItem(Icons.Outlined.TrackChanges, tr("Goal coach (\$${s.usdGoal}/month)", "Goal coach (\$${s.usdGoal}/mahina)"), tr("Daily plan to hit your income goal", "Income goal ke liye rozana plan"), Routes.GOAL),
+            MenuItem(Icons.Outlined.Radar, tr("Competitor intel", "Competitor intel"), tr("Japan, Umar, Bismillah prices, stock, new products", "Japan, Umar, Bismillah ki prices, stock, naye products"), Routes.INTEL),
+            MenuItem(Icons.Outlined.LibraryBooks, tr("Product library", "Product library"), tr("All tracked products, high/low prices, SEO", "Saare products, high/low prices, SEO"), Routes.LIBRARY),
+            MenuItem(Icons.Outlined.Bookmarks, tr("Saved FB ads", "Save kiye FB ads"), tr("Ads from the Ads Library with days running", "Ads Library ke ads, kitne din se chal rahe"), Routes.ADS),
+            MenuItem(Icons.Outlined.Storefront, tr("Mini store", "Mini store"), tr("Shop card for WhatsApp + Marketplace photo packs", "WhatsApp shop card + Marketplace photo pack"), Routes.STORE),
+            MenuItem(Icons.Outlined.Brush, tr("My posters", "Mere posters"), tr("Update posters when prices change", "Price badle to posters update"), Routes.POSTERS),
             MenuItem(Icons.Outlined.Assessment, tr("Weekly CEO report", "Haftawar CEO report"), tr("Profit, orders, top products — PDF", "Profit, orders, behtareen products — PDF"), Routes.REPORT),
             MenuItem(Icons.Outlined.Groups, tr("Customers", "Customers"), tr("Repeat buyers, call or WhatsApp", "Dobara khareedne wale, call ya WhatsApp"), Routes.CUSTOMERS),
             MenuItem(Icons.Outlined.Forum, tr("WhatsApp sales kit", "WhatsApp sales kit"), tr("Deals broadcast and ready replies", "Deals bhejein aur tayyar jawab"), Routes.WHATSAPP),

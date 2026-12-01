@@ -187,6 +187,7 @@ private fun SupplierEditor(site: SiteEntity, onClose: () -> Unit, onSave: (SiteE
     var sale by remember(site.id) { mutableStateOf(site.saleUrl) }
     var search by remember(site.id) { mutableStateOf(site.searchUrl) }
     var platform by remember(site.id) { mutableStateOf(site.platform) }
+    var role by remember(site.id) { mutableStateOf(site.role) }
     var category by remember(site.id) { mutableStateOf(site.category.ifBlank { supplierCategories.first() }) }
     var city by remember(site.id) { mutableStateOf(site.city) }
     var phone by remember(site.id) { mutableStateOf(site.phone) }
@@ -221,7 +222,7 @@ private fun SupplierEditor(site: SiteEntity, onClose: () -> Unit, onSave: (SiteE
         TextButton(onClick = {
             if (name.isBlank() || !home.startsWith("http")) ctx.toast("Name + URL")
             else onSave(site.copy(name = name.trim(), homeUrl = home.trim(), saleUrl = sale.trim(), searchUrl = search.trim(), platform = platform,
-                category = category, city = city.trim(), phone = phone.trim(), notes = notes.trim(), rating = rating))
+                category = category, city = city.trim(), phone = phone.trim(), notes = notes.trim(), rating = rating, role = role))
         }) { Text("Save") }
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -236,7 +237,8 @@ private fun SupplierEditor(site: SiteEntity, onClose: () -> Unit, onSave: (SiteE
             }
             Field(sale, { sale = it }, "Sale / deals page URL", keyboard = androidx.compose.ui.text.input.KeyboardType.Uri)
             Field(search, { search = it }, "Search URL ({q} = keyword)", keyboard = androidx.compose.ui.text.input.KeyboardType.Uri)
-            Dropdown("Type", Platform.all, platform, { platform = it }, display = { when (it) { Platform.SHOPIFY -> "Shopify (auto price)"; Platform.DARAZ -> "Daraz"; else -> "Other website" } })
+            Dropdown("Type", Platform.all, platform, { platform = it }, display = { when (it) { Platform.SHOPIFY -> "Shopify (auto price)"; Platform.WOO -> "WooCommerce"; Platform.DARAZ -> "Daraz"; else -> "Other website" } })
+            Dropdown("Role", com.saleone.data.SiteRole.all, role, { role = it }, display = { com.saleone.data.SiteRole.label(it) + if (com.saleone.data.SiteRole.tracked(it)) " — tracked in Competitor intel" else "" })
             SectionTitle("Business details")
             Dropdown("Category", supplierCategories, category, { category = it })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -253,7 +255,7 @@ private fun SupplierEditor(site: SiteEntity, onClose: () -> Unit, onSave: (SiteE
             Button(onClick = {
                 if (name.isBlank() || !home.startsWith("http")) ctx.toast("Name + URL")
                 else onSave(site.copy(name = name.trim(), homeUrl = home.trim(), saleUrl = sale.trim(), searchUrl = search.trim(), platform = platform,
-                    category = category, city = city.trim(), phone = phone.trim(), notes = notes.trim(), rating = rating))
+                    category = category, city = city.trim(), phone = phone.trim(), notes = notes.trim(), rating = rating, role = role))
             }, modifier = Modifier.fillMaxWidth()) { Text("Save supplier", fontWeight = FontWeight.Bold) }
             if (site.id != 0L) TextButton(onClick = onDelete) { Text("Delete supplier", color = Negative) }
             Gap(24.dp)

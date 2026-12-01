@@ -20,6 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +85,13 @@ object Routes {
     const val CUSTOMERS = "customers"
     const val REPORT = "report"
     fun reel(pid: Long) = "reel/$pid"
+    const val INTEL = "intel"
+    const val LIBRARY = "library"
+    const val ADS = "ads"
+    const val STORE = "store"
+    const val POSTERS = "posters"
+    fun libraryItem(key: String) = "library_item?key=${Uri.encode(key)}"
+    fun adSpy(q: String) = "adspy?q=${Uri.encode(q)}"
     /** Poster Studio for product pid (0 = blank). */
     fun poster(pid: Long = 0) = "poster/$pid"
 
@@ -149,7 +160,14 @@ fun AppRoot(sharedText: String?, openProduct: Long?, openSales: Boolean = false,
                             NavigationBarItem(
                                 selected = sel,
                                 onClick = { nav.switchTab(t.route) },
-                                icon = { Icon(t.icon, contentDescription = t.label) },
+                                icon = {
+                                    Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                        Box(Modifier.width(22.dp).height(3.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
+                                            .background(if (sel) com.saleone.ui.theme.LocalSaleTheme.current.line else Color.Transparent))
+                                        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
+                                        Icon(t.icon, contentDescription = t.label)
+                                    }
+                                },
                                 label = { Text(t.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.primary,
@@ -189,6 +207,17 @@ fun AppRoot(sharedText: String?, openProduct: Long?, openSales: Boolean = false,
             composable(Routes.TRENDS) { com.saleone.ui.screens.TrendsScreen(nav) }
             composable(Routes.GOAL) { com.saleone.ui.screens.GoalScreen(nav) }
             composable(Routes.WHATSAPP) { com.saleone.ui.screens.WhatsAppKitScreen(nav) }
+            composable(Routes.INTEL) { com.saleone.ui.screens.IntelScreen(nav) }
+            composable(Routes.LIBRARY) { com.saleone.ui.screens.LibraryScreen(nav) }
+            composable(Routes.ADS) { com.saleone.ui.screens.SavedAdsScreen(nav) }
+            composable(Routes.STORE) { com.saleone.ui.screens.MiniStoreScreen(nav) }
+            composable(Routes.POSTERS) { com.saleone.ui.screens.PostersScreen(nav) }
+            composable("library_item?key={key}", arguments = listOf(navArgument("key") { type = NavType.StringType; defaultValue = "" })) {
+                com.saleone.ui.screens.LibraryItemScreen(nav, it.arguments?.getString("key").orEmpty())
+            }
+            composable("adspy?q={q}", arguments = listOf(navArgument("q") { type = NavType.StringType; defaultValue = "" })) {
+                com.saleone.ui.screens.AdSpyScreen(nav, it.arguments?.getString("q").orEmpty())
+            }
             composable(Routes.CUSTOMERS) { com.saleone.ui.screens.CustomersScreen(nav) }
             composable(Routes.REPORT) { com.saleone.ui.screens.ReportScreen(nav) }
             composable("reel/{pid}", arguments = listOf(navArgument("pid") { type = NavType.LongType })) {

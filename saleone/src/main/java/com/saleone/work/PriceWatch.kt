@@ -93,11 +93,39 @@ object LeadNotifier {
     }
 }
 
+/** Notifications from Competitor Intel (watched / linked items). */
+object IntelNotifier {
+    private var n = 0
+    fun show(context: Context, title: String, text: String, productId: Long?) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        Notifier.ensureChannel(context)
+        val id = 800000 + (n++ % 50)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (productId != null && productId > 0) putExtra(Notifier.EXTRA_PRODUCT, productId) else putExtra("openRoute", "intel")
+        }
+        val pi = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notif = NotificationCompat.Builder(context, Notifier.CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_tag)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        try { NotificationManagerCompat.from(context).notify(id, notif) } catch (e: SecurityException) { }
+    }
+}
+
 class PriceWatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as SaleOneApp
         return try {
             app.repo.checkAll(notify = true)
+            if (app.settings.current.intelAuto) runCatching { app.intel.syncAll(notifyChanges = true) }
             Result.success()
         } catch (e: Exception) {
             if (runAttemptCount < 2) Result.retry() else Result.failure()

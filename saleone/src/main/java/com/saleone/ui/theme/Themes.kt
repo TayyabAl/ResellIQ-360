@@ -36,7 +36,9 @@ data class SaleTheme(
     val outline: Color,
     val onBg: Color,
     val muted: Color,
-    val premium: Boolean = false
+    val premium: Boolean = false,
+    /** Thin premium accent lines (gold). */
+    val line: Color = Color(0xFFC9A227)
 ) {
     /** Hero / header gradient: deep start → primary → accent. */
     val gradient: List<Color> get() = listOf(heroStart, primary, accent)
@@ -52,10 +54,11 @@ val Gold = Color(0xFFF5C04A)
 
 object Themes {
     val all = listOf(
-        SaleTheme("royal_blue", "Light Blue", "Blue & white • default", false,
-            primary = Color(0xFF1146E0), accent = Color(0xFF3D7BFF), heroStart = Color(0xFF0A2C9E),
-            background = Color(0xFFF0F2F5), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
-            outline = Color(0xFFE4E6EB), onBg = Color(0xFF050505), muted = Color(0xFF65676B)),
+        SaleTheme("royal_blue", "Premium White", "White • royal blue • gold lines", false,
+            primary = Color(0xFF1146E0), accent = Color(0xFF2F6BFF), heroStart = Color(0xFF071F73),
+            background = Color(0xFFF6F7FB), surface = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF),
+            outline = Color(0xFFE7E9F0), onBg = Color(0xFF0B1324), muted = Color(0xFF5F6779), premium = true,
+            line = Color(0xFFC9A227)),
         SaleTheme("sapphire_night", "Dark Navy", "Navy dark • premium", true,
             primary = Color(0xFF3B82F6), accent = Color(0xFF38BDF8), heroStart = Color(0xFF0A1A4F),
             background = Color(0xFF050A1C), surface = Color(0xFF0A1230), card = Color(0xFF0F1A40),

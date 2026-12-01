@@ -118,7 +118,7 @@ fun TrendsScreen(nav: NavHostController) {
     val city = app.settings.current.city
     val links = listOf(
         ResearchLink(Icons.AutoMirrored.Outlined.ShowChart, "Google Trends", tr("Search interest in Pakistan, last 3 months", "Pakistan mein search interest, 3 mahine"), Color(0xFF1A73E8)) { nav.navigate(Routes.browser(Trends.exploreUrl(it))) },
-        ResearchLink(Icons.Outlined.Campaign, "FB Ads Library", tr("Who is running ads for it in Pakistan", "Pakistan mein kaun iske ads chala raha hai"), Color(0xFF1877F2)) { nav.navigate(Routes.browser(Trends.adLibraryUrl(it))) },
+        ResearchLink(Icons.Outlined.Campaign, "FB Ads Library", tr("Who is running ads for it in Pakistan", "Pakistan mein kaun iske ads chala raha hai"), Color(0xFF1877F2)) { nav.navigate(Routes.adSpy(it)) },
         ResearchLink(Icons.Outlined.Storefront, "FB Marketplace", tr("Competitor prices near $city", "$city mein competitors ki prices"), Color(0xFF0866FF)) { nav.navigate(Routes.browser(Trends.marketplaceUrl(it, city))) },
         ResearchLink(Icons.Outlined.ShoppingBag, "Daraz", tr("Prices, reviews and sold count", "Prices, reviews aur kitne bike"), Color(0xFFF85606)) { nav.navigate(Routes.browser(Trends.darazUrl(it))) },
         ResearchLink(Icons.Outlined.TravelExplore, tr("Find suppliers", "Suppliers dhoondein"), tr("Search your supplier websites with deal score", "Apni supplier websites par deal score ke sath"), Positive) {
@@ -182,6 +182,14 @@ fun TrendsScreen(nav: NavHostController) {
                             "Rising Google Trends line = more people searching. Many active ads in the Ads Library running for weeks = the product is selling for others. Few Marketplace listings + rising searches = your opportunity.",
                             "Google Trends ki line upar ja rahi ho = log zyada search kar rahe hain. Ads Library mein kai hafton se chalte ads = doosron ka ye product bik raha hai. Marketplace par kam listings + barhti search = aapka mauqa."
                         ), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            item { SectionTitle(tr("Season ideas to research", "Mausam ke hisab se research ideas"), action = tr("Saved FB ads", "Save kiye FB ads"), onAction = { nav.navigate(Routes.ADS) }) }
+            item {
+                Wrap(gap = 8.dp) {
+                    com.saleone.core.net.Season.ideas().forEach { idea ->
+                        androidx.compose.material3.AssistChip(onClick = { research(idea.keyword) }, label = { Text("${idea.keyword} • ${idea.why}") })
                     }
                 }
             }

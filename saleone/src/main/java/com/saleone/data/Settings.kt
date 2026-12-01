@@ -42,7 +42,9 @@ data class AppSettings(
     /** Days per month you plan to work. */
     val workDays: Int = 26,
     /** Hour for the morning plan notification (0-23), or -1 = off. */
-    val dailyHour: Int = 9
+    val dailyHour: Int = 9,
+    /** Sync tracked competitor catalogues in the background. */
+    val intelAuto: Boolean = true
 ) {
     /** The USD goal converted to paisa. */
     val goalPaisa: Long get() = usdGoal.toLong() * usdRate
@@ -84,7 +86,8 @@ class SettingsStore(context: Context) {
             usdGoal = prefs.getInt("usdGoal", d.usdGoal),
             usdRate = prefs.getLong("usdRate", d.usdRate),
             workDays = prefs.getInt("workDays", d.workDays),
-            dailyHour = prefs.getInt("dailyHour", d.dailyHour)
+            dailyHour = prefs.getInt("dailyHour", d.dailyHour),
+            intelAuto = prefs.getBoolean("intelAuto", d.intelAuto)
         )
     }
 
@@ -119,6 +122,7 @@ class SettingsStore(context: Context) {
             .putLong("usdRate", s.usdRate)
             .putInt("workDays", s.workDays)
             .putInt("dailyHour", s.dailyHour)
+            .putBoolean("intelAuto", s.intelAuto)
             .apply()
         _state.value = s
     }

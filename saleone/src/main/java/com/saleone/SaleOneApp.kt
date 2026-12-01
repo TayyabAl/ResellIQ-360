@@ -24,6 +24,7 @@ class SaleOneApp : Application() {
     lateinit var images: ImageTools private set
     lateinit var catalogue: CatalogueBuilder private set
     lateinit var scenes: com.saleone.media.SceneRenderer private set
+    lateinit var intel: com.saleone.data.IntelRepository private set
 
     /** Hand-off between the browser / deal list and the "new product" review screen. */
     @Volatile var pendingDraft: ExtractedProduct? = null
@@ -48,6 +49,7 @@ class SaleOneApp : Application() {
         settings = SettingsStore(this)
         repo = Repository(db, settings, { alert -> Notifier.notify(this, alert) }, { lead -> com.saleone.work.LeadNotifier.notify(this, lead) })
         images = ImageTools(this)
+        intel = com.saleone.data.IntelRepository(db) { title, text, pid -> com.saleone.work.IntelNotifier.show(this, title, text, pid) }
         catalogue = CatalogueBuilder(images)
         scenes = com.saleone.media.SceneRenderer(this)
         Notifier.ensureChannel(this)

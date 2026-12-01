@@ -169,6 +169,10 @@ class Repository(
         val cost = bestCost(productId)
         saveProduct(p.copy(myPrice = price, costBasis = cost))
         log("PRICE", "${p.sku} price set to ${Money.format(price)}", productId)
+        // Posters showing the old price need an update
+        val stale = runCatching { db.posters().markStale(productId, price) }.getOrDefault(0)
+        if (stale > 0) emit(AlertEntity(productId = productId, kind = AlertKind.POSTER, title = "Poster update: ${p.title.take(40)}",
+            message = "$stale poster(s) show the old price. Manage → My posters → Update.", oldPrice = p.myPrice, newPrice = price), true)
     }
 
     suspend fun setStatus(productId: Long, status: String, fbUrl: String? = null) {
@@ -352,11 +356,11 @@ class Repository(
         if (db.sites().count() > 0) return
         val defaults = listOf(
             SiteEntity(name = "Japan Electronics", homeUrl = "https://japanelectronics.com.pk", saleUrl = "https://japanelectronics.com.pk/collections/all",
-                searchUrl = "https://japanelectronics.com.pk/search?q={q}", platform = Platform.SHOPIFY, sort = 1),
+                searchUrl = "https://japanelectronics.com.pk/search?q={q}", platform = Platform.SHOPIFY, sort = 1, role = SiteRole.BOTH),
             SiteEntity(name = "Bismillah Electronics", homeUrl = "https://bismillahelectronics.pk", saleUrl = "https://bismillahelectronics.pk/collections/all",
-                searchUrl = "https://bismillahelectronics.pk/search?q={q}", platform = Platform.SHOPIFY, sort = 2),
+                searchUrl = "https://bismillahelectronics.pk/search?q={q}", platform = Platform.SHOPIFY, sort = 2, role = SiteRole.BOTH),
             SiteEntity(name = "Umar Electronics", homeUrl = "https://umarelectronics.pk", saleUrl = "https://umarelectronics.pk",
-                searchUrl = "https://www.google.com/search?q=site%3Aumarelectronics.pk+{q}", platform = Platform.OTHER, sort = 3),
+                searchUrl = "https://www.google.com/search?q=site%3Aumarelectronics.pk+{q}", platform = Platform.OTHER, sort = 3, role = SiteRole.BOTH),
             SiteEntity(name = "Daraz", homeUrl = "https://www.daraz.pk", saleUrl = "https://www.daraz.pk",
                 searchUrl = "https://www.daraz.pk/catalog/?q={q}", platform = Platform.DARAZ, sort = 4),
             SiteEntity(name = "Friends Home", homeUrl = "https://www.google.com/search?q=Friends+Home+online+store+Pakistan", saleUrl = "",

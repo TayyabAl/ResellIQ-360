@@ -141,6 +141,7 @@ fun DashboardScreen(nav: NavHostController) {
                 item { SectionTitle(tr("Today's plan", "Aaj ka plan"), action = tr("Goal coach", "Goal coach"), onAction = { nav.navigate(Routes.GOAL) }) }
                 item { SCard { actions.take(4).forEach { TodayActionRow(it) } } }
             }
+            item { RadarCard(nav) }
             // KPI grid (2 columns)
             items(kpis.chunked(2)) { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -352,3 +353,33 @@ private fun compact(paisa: Long): String {
 
 @Suppress("unused")
 private fun keepCod() = CodStatus.RECEIVED
+
+
+@Composable
+private fun RadarCard(nav: NavHostController) {
+    val app = LocalApp.current
+    val events by remember { app.intel.events(3) }.collectAsState(initial = emptyList())
+    val unread by remember { app.intel.unread() }.collectAsState(initial = 0)
+    val sites by app.repo.sites().collectAsState(initial = emptyList())
+    val names = sites.associate { it.id to it.name }
+    val ur = com.saleone.ui.LocalLang.current == "UR"
+    SCard(onClick = { nav.navigate(Routes.INTEL) }, padding = 12.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.TrendingUp, null, tint = LocalSaleTheme.current.line, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(tr("Competitor radar", "Competitor radar"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            if (unread > 0) Text(tr("$unread new", "$unread naye"), style = MaterialTheme.typography.labelMedium, color = Negative)
+        }
+        if (events.isEmpty()) Text(tr("Track Japan, Umar, Bismillah: prices, sales, stock and new products. Tap to sync.", "Japan, Umar, Bismillah track karein: prices, sale, stock aur naye products. Sync ke liye tap karein."),
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        events.forEach { e ->
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(e.title, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${names[e.siteId].orEmpty()} • ${if (ur) com.saleone.data.IntelKind.labelUr(e.kind) else com.saleone.data.IntelKind.label(e.kind)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                e.newValue?.let { Text(money(it), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
+            }
+        }
+    }
+}

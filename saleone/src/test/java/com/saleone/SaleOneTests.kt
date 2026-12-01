@@ -284,3 +284,34 @@ class ReportsTest {
         assertEquals("+50%", com.saleone.domain.Reports.change(150, 100))
     }
 }
+
+class IntelEngineTest {
+    @Test fun modelCodesMatchAcrossStores() {
+        val a = com.saleone.domain.ModelCodes.extract("Westpoint Toaster WF - 2542")
+        val b = com.saleone.domain.ModelCodes.extract("Westpoint Toaster WF-2542 4 Slice")
+        assertTrue("WF2542" in a && "WF2542" in b)
+        assertTrue(com.saleone.domain.ModelCodes.extract("Air Fryer 5.5L 1700W").isEmpty())
+    }
+
+    @Test fun parsesShopifyCatalogue() {
+        val json = """{"products":[{"handle":"anex-ag-2017","title":"Anex Air Fryer AG-2017","vendor":"Anex","product_type":"Air Fryer",
+            "images":[{"src":"//cdn.shopify.com/a.jpg"}],
+            "variants":[{"price":"18999.00","compare_at_price":"22999.00","available":true,"sku":"AG2017"}]}]}"""
+        val items = com.saleone.core.net.CatalogReader.parseShopify(json, "https://shop.pk")
+        assertEquals(1, items.size)
+        assertEquals(1_899_900L, items[0].price)
+        assertEquals(2_299_900L, items[0].oldPrice)
+        assertEquals("https://cdn.shopify.com/a.jpg", items[0].imageUrl)
+    }
+
+    @Test fun libraryGroupsByModel() {
+        fun item(id: Long, site: Long, title: String, price: Long) = com.saleone.data.IntelItem(
+            id = id, siteId = site, extKey = "k$id", title = title, brand = "Anex", category = "Air Fryer", url = "u$id", imageUrl = "", sku = "",
+            modelKey = com.saleone.domain.ModelCodes.key(title), price = price, oldPrice = null, prevPrice = null, available = true,
+            firstSeen = 0, lastSeen = 0, lastChangedAt = null, watch = false, productId = null, removed = false)
+        val groups = com.saleone.domain.Library.build(listOf(item(1, 1, "Anex Air Fryer AG-2017", 19_000_00), item(2, 2, "Anex AG2017 Air Fryer 5L", 18_500_00)), emptyList())
+        assertEquals(1, groups.size)
+        assertEquals(2, groups[0].stores)
+        assertEquals(18_500_00L, groups[0].low?.price)
+    }
+}

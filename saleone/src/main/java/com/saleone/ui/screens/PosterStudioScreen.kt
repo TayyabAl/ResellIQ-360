@@ -237,6 +237,10 @@ fun PosterStudioScreen(nav: NavHostController, pid: Long) {
                         val cur = app.repo.getProduct(pr.id)
                         if (cur != null) app.repo.saveProduct(cur.copy(images = (listOf(android.net.Uri.fromFile(f).toString()) + cur.imageList).distinct().joinToString("\n")))
                         app.repo.log("IMAGE", "Poster created for ${pr.title}", pr.id)
+                        poster?.let { pp ->
+                            app.intel.savePoster(com.saleone.data.PosterRecord(productId = pr.id, template = pp.template.ifBlank { "mega_sale" }, size = pp.size.name,
+                                bg = bgToString(pp.bg), file = f.path, price = cur?.myPrice ?: pr.myPrice, createdAt = System.currentTimeMillis(), stale = false))
+                        }
                     }
                     ctx.toast(tr0(s.uiLanguage, "Saved to gallery and listing photos", "Gallery aur listing photos mein save ho gaya"))
                 }

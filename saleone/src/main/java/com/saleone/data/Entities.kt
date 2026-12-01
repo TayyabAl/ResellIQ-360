@@ -99,6 +99,7 @@ object AlertKind {
     const val LOSS = "LOSS"
     const val UNAVAILABLE = "UNAVAILABLE"
     const val STALE = "STALE"
+    const val POSTER = "POSTER"
 }
 
 @Entity(tableName = "alerts", indices = [Index("productId")])
@@ -135,8 +136,9 @@ data class IdeaEntity(
 object Platform {
     const val SHOPIFY = "SHOPIFY"
     const val DARAZ = "DARAZ"
+    const val WOO = "WOO"
     const val OTHER = "OTHER"
-    val all = listOf(SHOPIFY, DARAZ, OTHER)
+    val all = listOf(SHOPIFY, WOO, DARAZ, OTHER)
 }
 
 @Entity(tableName = "sites")
@@ -155,7 +157,9 @@ data class SiteEntity(
     val city: String = "",
     val category: String = "",
     val notes: String = "",
-    val rating: Int = 0
+    val rating: Int = 0,
+    // ---- v4: competitor intel ----
+    val role: String = SiteRole.SUPPLIER
 )
 
 object OrderStatus {

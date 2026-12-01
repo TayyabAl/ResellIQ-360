@@ -177,6 +177,7 @@ fun GradientCard(modifier: Modifier = Modifier, padding: Dp = 20.dp, content: @C
             .shadow(14.dp, shape, ambientColor = t.primary.copy(alpha = 0.35f), spotColor = t.primary.copy(alpha = 0.45f))
             .clip(shape)
             .background(Brush.linearGradient(t.gradient))
+            .border(1.dp, Brush.linearGradient(listOf(t.line.copy(alpha = 0.9f), t.line.copy(alpha = 0.15f), t.line.copy(alpha = 0.7f))), shape)
     ) {
         // decorative glow rings
         Canvas(Modifier.matchParentSize()) {
@@ -192,8 +193,7 @@ fun GradientCard(modifier: Modifier = Modifier, padding: Dp = 20.dp, content: @C
 fun SCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 14.dp, content: @Composable ColumnScope.() -> Unit) {
     val t = LocalSaleTheme.current
     val shape = RoundedCornerShape(14.dp)
-    val base = if (t.dark) modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f), shape)
-    else modifier.fillMaxWidth().clip(shape)
+    val base = modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (t.dark) 0.7f else 1f), shape)
     Column(
         base
             .background(MaterialTheme.colorScheme.surfaceContainer)
@@ -223,6 +223,8 @@ fun StatTile(label: String, value: String, modifier: Modifier = Modifier, icon: 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(3.dp).height(18.dp).clip(RoundedCornerShape(2.dp)).background(LocalSaleTheme.current.line))
+        Spacer(Modifier.width(8.dp))
         Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         if (action != null && onAction != null) TextButton(onClick = onAction) { Text(action) }
     }
@@ -369,8 +371,20 @@ fun Wordmark(color: Color, size: TextUnit = 26.sp, @Suppress("UNUSED_PARAMETER")
 }
 
 /** Facebook-style top bar: wordmark (or title) on the left, round grey icon buttons on the right. */
+/** Thin premium gold line (fades at both ends). */
+@Composable
+fun GoldLine(modifier: Modifier = Modifier, thickness: Dp = 1.5.dp) {
+    val g = LocalSaleTheme.current.line
+    Box(modifier.fillMaxWidth().height(thickness).background(Brush.horizontalGradient(listOf(g.copy(alpha = 0f), g, g, g.copy(alpha = 0f)))))
+}
+
 @Composable
 fun FbTopBar(title: String? = null, actions: List<Triple<ImageVector, String, () -> Unit>> = emptyList(), badgeOn: String? = null, badge: Int = 0) {
+    Column { FbTopBarRow(title, actions, badgeOn, badge); GoldLine() }
+}
+
+@Composable
+private fun FbTopBarRow(title: String?, actions: List<Triple<ImageVector, String, () -> Unit>>, badgeOn: String?, badge: Int) {
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding().padding(start = 16.dp, end = 10.dp, top = 6.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically

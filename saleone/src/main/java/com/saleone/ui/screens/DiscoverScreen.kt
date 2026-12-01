@@ -30,6 +30,10 @@ import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Whatshot
+import androidx.compose.material.icons.outlined.Radar
+import androidx.compose.material.icons.outlined.LibraryBooks
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -151,7 +155,7 @@ fun DiscoverScreen(nav: NavHostController) {
         scope.launch {
             val match = app.repo.detectCategory(q)
             detected = match?.let { listOfNotNull(it.parent.ifBlank { null }, it.sub.ifBlank { null }).joinToString(" › ") }
-            val targets = sites.filter { it.enabled && it.platform != Platform.OTHER && siteMatches(it, match?.parent) }.take(8)
+            val targets = sites.filter { it.enabled && (it.platform == Platform.SHOPIFY || it.platform == Platform.DARAZ) && siteMatches(it, match?.parent) }.take(8)
             val found = withContext(Dispatchers.IO) {
                 targets.map { site ->
                     async {
@@ -252,7 +256,19 @@ fun DiscoverScreen(nav: NavHostController) {
                         ), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                item { SectionTitle(tr("Quick tools", "Quick tools")) }
+                item { SectionTitle(tr("Hunt", "Hunt")) }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        com.saleone.ui.ActionTile(Icons.Outlined.Radar, tr("Competitors", "Competitors"), Modifier.weight(1f)) { nav.navigate(Routes.INTEL) }
+                        com.saleone.ui.ActionTile(Icons.Outlined.LibraryBooks, tr("Product library", "Product library"), Modifier.weight(1f)) { nav.navigate(Routes.LIBRARY) }
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        com.saleone.ui.ActionTile(Icons.Outlined.Campaign, tr("FB Ads Library", "FB Ads Library"), Modifier.weight(1f)) { nav.navigate(Routes.adSpy(query.ifBlank { "air fryer" })) }
+                        com.saleone.ui.ActionTile(Icons.Outlined.Bookmarks, tr("Saved FB ads", "Save kiye ads"), Modifier.weight(1f)) { nav.navigate(Routes.ADS) }
+                    }
+                }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         com.saleone.ui.ActionTile(Icons.Outlined.Whatshot, tr("Trends & ads", "Trends & ads"), Modifier.weight(1f)) { nav.navigate(Routes.TRENDS) }

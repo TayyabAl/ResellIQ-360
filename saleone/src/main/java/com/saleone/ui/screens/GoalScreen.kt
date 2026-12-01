@@ -105,7 +105,9 @@ fun todayActions(nav: NavHostController, plan: GoalPlan, rows: List<ProductRow>,
     val noInterest = active.filter { stageOf(it) == Stage.LIVE }.count { GoalCoach.performance(it.id, it.listedAt, orders, leads).verdict == Verdict.NO_INTEREST }
     val loss = active.count { Insights.lossRisk(it, s) }
     val primary = MaterialTheme.colorScheme.primary
+    val stalePosters by remember { app.intel.stalePosters() }.collectAsState(initial = 0)
     return buildList {
+        if (stalePosters > 0) add(TodayAction(Icons.Outlined.Refresh, t("Update $stalePosters poster(s) with the new price", "$stalePosters posters nayi price ke sath update karein"), t("Old prices on posters lose trust.", "Poster par purani price se bharosa kam hota hai."), Warning) { nav.navigate(Routes.POSTERS) })
         if (fresh > 0) add(TodayAction(Icons.AutoMirrored.Outlined.Chat, t("Reply to $fresh new buyer message(s)", "$fresh naye buyer messages ka jawab dein"), t("Fast replies sell. Aim for under 10 minutes.", "Jaldi jawab = zyada sale. 10 minute se kam."), Negative) { app.pendingSalesTab = 0; nav.switchTab(Routes.ORDERS) })
         if (due > 0) add(TodayAction(Icons.AutoMirrored.Outlined.Chat, t("Follow up $due buyer(s) today", "Aaj $due buyers ko follow-up"), t("They asked before — remind them politely.", "Pehle pooch chuke hain — narmi se yaad dilayein."), Warning) { app.pendingSalesTab = 0; nav.switchTab(Routes.ORDERS) })
         if (loss > 0) add(TodayAction(Icons.Outlined.TrendingDown, t("$loss listing(s) losing money", "$loss listings mein nuksan"), t("Supplier price went up — update your price.", "Supplier price barh gayi — apni price update karein."), Negative) { nav.switchTab(Routes.PRODUCTS) })
@@ -149,7 +151,7 @@ fun GoalCard(s: AppSettings, plan: GoalPlan, onClick: (() -> Unit)? = null) {
             Text("${(plan.progress * 100).toInt()}%", color = on, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(10.dp))
-        LinearProgressIndicator(progress = { plan.progress }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)), color = on, trackColor = on.copy(alpha = 0.25f))
+        LinearProgressIndicator(progress = { plan.progress }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)), color = LocalSaleTheme.current.line, trackColor = on.copy(alpha = 0.25f))
         Spacer(Modifier.height(10.dp))
         Row {
             GoalStat(tr("Orders needed", "Orders chahiye"), "${plan.ordersNeeded}", on, Modifier.weight(1f))
