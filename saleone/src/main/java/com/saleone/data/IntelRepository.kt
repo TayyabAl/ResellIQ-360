@@ -27,6 +27,21 @@ class IntelRepository(
 ) {
     private val dao get() = db.intel()
 
+    /** Second network path (invisible WebView) for phones / networks where plain HTTP cannot connect. */
+    @Volatile var webFallback: (suspend (String) -> String?)? = null
+
+    /** Normal HTTP first; on a connection problem, try the same URL through the browser engine. */
+    fun robustJson(url: String): com.saleone.core.net.FetchResult {
+        val r = com.saleone.core.net.HttpClient.fetchJson(url)
+        if (r is com.saleone.core.net.FetchResult.Failure && r.kind in setOf(com.saleone.core.net.FailureKind.OFFLINE, com.saleone.core.net.FailureKind.TIMEOUT, com.saleone.core.net.FailureKind.OTHER)) {
+            val fb = webFallback ?: return r
+            val txt = runCatching { kotlinx.coroutines.runBlocking { fb(url) } }.getOrNull()?.trim()
+            if (txt != null && (txt.startsWith("{") || txt.startsWith("["))) return com.saleone.core.net.FetchResult.Success(txt, url)
+            return r.copy(message = r.message + " (browser se bhi nahi khula — internet / data permission check karein)")
+        }
+        return r
+    }
+
     fun events(limit: Int = 100): Flow<List<IntelEvent>> = dao.observeEvents(limit)
     fun unread(): Flow<Int> = dao.unreadEvents()
     fun watchlist(): Flow<List<IntelItem>> = dao.observeWatch()
@@ -63,7 +78,7 @@ class IntelRepository(
     }
 
     suspend fun sync(site: SiteEntity, notifyChanges: Boolean, progress: (Int, Int) -> Unit = { _, _ -> }): SyncResult = withContext(Dispatchers.IO) {
-        val r = CatalogReader.read(site.homeUrl, site.platform, maxPages = 24, progress = progress)
+        val r = CatalogReader.read(site.homeUrl, site.platform, maxPages = 24, progress = progress, fetch = { robustJson(it) })
         if (r is CatalogResult.Error) return@withContext SyncResult(site.name, false, 0, 0, r.message)
         r as CatalogResult.Ok
         // Remember the detected platform so next time it goes straight there

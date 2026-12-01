@@ -11,14 +11,16 @@ import javax.net.ssl.SSLException
 
 sealed class FetchResult {
     data class Success(val html: String, val finalUrl: String) : FetchResult()
-    data class Failure(val kind: FailureKind, val message: String) : FetchResult()
+    data class Failure(val kind: FailureKind, val message: String, val code: Int = 0, val retryAfterSec: Long = 0) : FetchResult()
 }
 
 enum class FailureKind { OFFLINE, TIMEOUT, NOT_FOUND, RESTRICTED, UNSUPPORTED, SERVER, TOO_LARGE, OTHER }
 
 object HttpClient {
     private const val MAX_HTML_BYTES = 4L * 1024 * 1024
-    private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 10; Redmi 9C) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 SaleOne"
+    /** Store catalogues (250 products per page) can be large. */
+    private const val MAX_JSON_BYTES = 16L * 1024 * 1024
+    private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 10; Redmi 9C) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
 
     val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -76,8 +78,45 @@ object HttpClient {
         }
     }
 
-    /** Fetches a JSON endpoint (Shopify .js / products.json, Daraz ajax search). Returns body text or a failure. */
-    fun fetchJson(url: String): FetchResult {
+    /** JSON fetch with polite throttling + automatic retry on HTTP 429 / 503. */
+    fun fetchJson(url: String): FetchResult = withRetry(url) { fetchJsonOnce(url) }
+
+    private val lastHit = HashMap<String, Long>()
+
+    /** At least [gapMs] between two requests to the same website — avoids "Too Many Requests". */
+    private fun throttle(url: String, gapMs: Long = 1_200) {
+        val host = runCatching { java.net.URI(url).host }.getOrNull() ?: return
+        val wait: Long
+        synchronized(lastHit) {
+            val now = System.currentTimeMillis()
+            val next = maxOf(now, (lastHit[host] ?: 0L) + gapMs)
+            lastHit[host] = next
+            wait = next - now
+        }
+        if (wait > 0) Thread.sleep(wait)
+    }
+
+    private fun withRetry(url: String, call: () -> FetchResult): FetchResult {
+        var attempt = 0
+        while (true) {
+            throttle(url)
+            val r = call()
+            if (r is FetchResult.Failure && (r.code == 429 || r.code == 503) && attempt < 3) {
+                attempt++
+                val waitSec = if (r.retryAfterSec in 1..60) r.retryAfterSec else 5L * attempt * attempt   // 5s, 20s, 45s
+                Thread.sleep(waitSec * 1000)
+                continue
+            }
+            if (r is FetchResult.Failure && r.code == 429) {
+                return r.copy(message = "Website ne thori der ke liye rok diya (HTTP 429 — bohat zyada requests). 15–20 minute baad dobara try karein.")
+            }
+            return r
+        }
+    }
+
+    private fun retryAfter(v: String?): Long = v?.trim()?.toLongOrNull() ?: 0
+
+    private fun fetchJsonOnce(url: String): FetchResult {
         val req = Request.Builder().url(url)
             .header("User-Agent", USER_AGENT)
             .header("Accept", "application/json,text/javascript,*/*;q=0.8")
@@ -87,12 +126,15 @@ object HttpClient {
             client.newCall(req).execute().use { resp ->
                 val code = resp.code
                 if (code == 404 || code == 410) return FetchResult.Failure(FailureKind.NOT_FOUND, "Not found (HTTP $code).")
-                if (code == 401 || code == 403 || code == 429) return FetchResult.Failure(FailureKind.RESTRICTED, "Website ne automatic access rok diya (HTTP $code).")
-                if (!resp.isSuccessful) return FetchResult.Failure(FailureKind.SERVER, "HTTP $code")
+                if (code == 429 || code == 503) return FetchResult.Failure(FailureKind.RESTRICTED, "HTTP $code", code, retryAfter(resp.header("Retry-After")))
+                if (code == 401 || code == 403) return FetchResult.Failure(FailureKind.RESTRICTED, "Website ne automatic access rok diya (HTTP $code).", code)
+                if (!resp.isSuccessful) return FetchResult.Failure(FailureKind.SERVER, "HTTP $code", code)
                 val body = resp.body ?: return FetchResult.Failure(FailureKind.OTHER, "Empty response.")
                 val source = body.source()
-                source.request(MAX_HTML_BYTES)
-                val text = source.buffer.snapshot().utf8()
+                // Read the whole response (not just the first part), up to the cap
+                source.request(MAX_JSON_BYTES + 1)
+                if (source.buffer.size > MAX_JSON_BYTES) return FetchResult.Failure(FailureKind.TOO_LARGE, "Response too large.")
+                val text = source.buffer.readUtf8()
                 val trimmed = text.trimStart()
                 if (!(trimmed.startsWith("{") || trimmed.startsWith("["))) {
                     return if (looksLikeChallenge(text)) FetchResult.Failure(FailureKind.RESTRICTED, "Website ne security check (captcha) dikhaya. Browser mein khol kar dekhein.")

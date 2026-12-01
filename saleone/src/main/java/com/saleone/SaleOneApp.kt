@@ -50,6 +50,7 @@ class SaleOneApp : Application() {
         repo = Repository(db, settings, { alert -> Notifier.notify(this, alert) }, { lead -> com.saleone.work.LeadNotifier.notify(this, lead) })
         images = ImageTools(this)
         intel = com.saleone.data.IntelRepository(db) { title, text, pid -> com.saleone.work.IntelNotifier.show(this, title, text, pid) }
+        intel.webFallback = { url -> com.saleone.core.net.WebFetcher.text(this, url) }
         catalogue = CatalogueBuilder(images)
         scenes = com.saleone.media.SceneRenderer(this)
         Notifier.ensureChannel(this)
